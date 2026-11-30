@@ -231,7 +231,7 @@ only the **Production** environment, and click **Save**.
 | `GOOGLE_CLIENT_ID` | The client ID from step 4. |
 | `GOOGLE_CLIENT_SECRET` | The client secret from step 4. |
 | `CRON_SECRET` | The value you generated above. Vercel sends it with every daily check, and the check refuses to run without it ([Vercel: Securing cron jobs](https://vercel.com/docs/cron-jobs/manage-cron-jobs#securing-cron-jobs)). |
-| `GEMINI_API_KEY` | A free-tier key from [Google AI Studio](https://aistudio.google.com/apikey). The daily check uses it to tag jobs; without it, tagging is skipped. |
+| `GEMINI_API_KEY` | A free-tier key from [Google AI Studio](https://aistudio.google.com/apikey). The daily check uses it to tag jobs and the Company tab to write company profiles; without it, tagging is skipped and new company profiles fail. |
 
 Why only **Production**: Google accepts sign-ins only from the exact addresses
 in step 4, and each preview deployment gets its own changing address, so sign-in

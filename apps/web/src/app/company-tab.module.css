@@ -1,0 +1,333 @@
+.company {
+  display: grid;
+  gap: 22px;
+}
+
+.icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.muted {
+  color: var(--ink-muted);
+}
+
+/* The employer: a large badge, its name, and its website when a cited source gives one. */
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.badge {
+  width: 52px;
+  height: 52px;
+  font-size: 1.125rem;
+}
+
+.identityText {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.name {
+  font-size: 1.5rem;
+}
+
+.website {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  font-size: 0.875rem;
+  font-weight: 550;
+  text-decoration: none;
+}
+
+.website:hover {
+  text-decoration: underline;
+}
+
+.aiLine {
+  margin-bottom: -10px;
+  font-size: 0.8125rem;
+}
+
+.aiLabel {
+  color: var(--ai-ink);
+  font-weight: 600;
+}
+
+/* Inline, so the icon stays on the first line when the label wraps. */
+.aiLabel .icon {
+  margin-right: 6px;
+  vertical-align: -2px;
+}
+
+/* Sections: a small uppercase label over cited sentences. */
+
+.section {
+  display: grid;
+  gap: 8px;
+}
+
+.label {
+  margin: 0;
+  color: var(--ink-muted);
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.prose {
+  line-height: 1.6;
+}
+
+.claimList,
+.takeList {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.55;
+}
+
+.claimList li::marker,
+.takeList li::marker {
+  color: var(--ink-faint);
+}
+
+.none {
+  color: var(--ink-faint);
+  font-size: 0.875rem;
+  font-style: italic;
+}
+
+.claimEnd {
+  white-space: nowrap;
+}
+
+.citation {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 3px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--chip);
+  color: var(--ink-muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  vertical-align: 2px;
+}
+
+.citation:hover {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.citation:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Our take: opinionated, still cited. */
+
+.take {
+  display: grid;
+  gap: 14px;
+  padding: 18px 20px 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+}
+
+.takeTitle {
+  display: flex;
+  margin: 0;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.1875rem;
+}
+
+.takeTitle .icon {
+  color: var(--ai-ink);
+}
+
+.takeColumns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.takeColumn {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+
+.takeLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.takeLabel::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.takeGreat {
+  color: var(--accent);
+}
+
+.takeKnow {
+  color: var(--warn-ink);
+}
+
+.takeList {
+  font-size: 0.9375rem;
+}
+
+/* Sources: numbered like the citations. */
+
+.sourceList {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9375rem;
+}
+
+.sourceList li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.sourceNumber {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--chip);
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.sourceText {
+  display: grid;
+  min-width: 0;
+}
+
+.sourceText a {
+  font-weight: 550;
+  text-decoration: none;
+}
+
+.sourceText a:hover {
+  text-decoration: underline;
+}
+
+.sourceMeta {
+  color: var(--ink-faint);
+  font-size: 0.8125rem;
+}
+
+.generated {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-faint);
+  font-size: 0.8125rem;
+}
+
+/* Empty, loading, and error states. */
+
+.notice {
+  display: grid;
+  gap: 4px;
+  padding: 18px 20px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 14px;
+}
+
+.noticeTitle {
+  font-weight: 650;
+}
+
+.loadingText {
+  display: grid;
+  gap: 4px;
+  font-size: 0.9375rem;
+}
+
+.skeleton {
+  display: grid;
+  gap: 10px;
+}
+
+.skeleton span {
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--chip) 0%, var(--hover) 50%, var(--chip) 100%) 0 0 / 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.skeleton .skeletonGap {
+  height: 6px;
+  background: none;
+  animation: none;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton span {
+    animation: none;
+  }
+}
+
+.errorTitle {
+  font-weight: 650;
+}
+
+.retry {
+  justify-self: start;
+}
+
+@media (max-width: 560px) {
+  .takeColumns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .take {
+    padding: 16px;
+  }
+}

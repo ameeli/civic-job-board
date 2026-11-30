@@ -16,6 +16,8 @@
   --accent: #1f6a4e;
   --accent-hover: #175a41;
   --accent-ink: #ffffff;
+  /* Marks AI-written content, such as the company summary. */
+  --ai-ink: #6447b8;
   --chip: #eee7da;
   --chip-role: #ebe4d4;
   --chip-role-ink: #51472f;

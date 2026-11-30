@@ -3,6 +3,7 @@ import {
   boolean,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   text,
@@ -181,3 +182,18 @@ export const jobListings = pgTable("job_listings", {
   primaryKey({ columns: [table.source, table.sourceJobId] }),
   index("job_listings_job_id_idx").on(table.jobId),
 ]);
+
+/**
+ * One AI company profile per employer, generated on first view and then read from here
+ * with no AI call. `employer_key` is the normalized employer name (see `employerKey` in
+ * packages/core/src/company-profile.ts), so name variants of one employer share a row.
+ */
+export const companyProfiles = pgTable("company_profiles", {
+  employerKey: text("employer_key").primaryKey(),
+  // The employer name as written on the job that generated the profile.
+  employerName: text("employer_name").notNull(),
+  // A CompanyProfile from packages/core/src/company-profile.ts.
+  profile: jsonb("profile").notNull(),
+  model: text("model").notNull(),
+  generatedAt: timestamp("generated_at", { withTimezone: true }).notNull().defaultNow(),
+});

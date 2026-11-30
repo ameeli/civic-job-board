@@ -11,7 +11,8 @@
     "./diversify-tech-newsletter": "./src/diversify-tech-newsletter.ts",
     "./tech-jobs-for-good": "./src/tech-jobs-for-good.ts",
     "./dscovery": "./src/dscovery.ts",
-    "./job-tags": "./src/job-tags.ts"
+    "./job-tags": "./src/job-tags.ts",
+    "./company-profile": "./src/company-profile.ts"
   },
   "scripts": {
     "typecheck": "tsc",

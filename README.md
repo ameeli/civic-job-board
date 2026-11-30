@@ -17,14 +17,16 @@ role and sector tags, omitting `unknown`, and a one-line summary when available.
 Clicking a card opens the job's detail sheet from the right (addressable as
 `/?job=<id>`, so it survives reload; after opening from the inbox, Back closes it): title,
 employer, location, salary, an Apply link (the application link when present,
-otherwise the source listing), and a Role tab with the summary, tags, sources,
-posted date, and an expandable full description, when available. Close or a click
+otherwise the source listing), and two tabs: Role, with the summary, tags, sources,
+posted date, and an expandable full description, when available; and Company, an
+AI company profile with numbered citations (see [Company tab](#company-tab)).
+`&tab=company` in the address opens the sheet on the Company tab. Close or a click
 outside the sheet returns to the list. While it is open, keyboard focus stays in
 the sheet; closing returns focus to the opening title when possible. An unknown
 or malformed job ID shows “Job not found” with the same close control.
 With no saved jobs, it prompts you to run the daily check. When Civic
 Tech Field Guide jobs are listed, a line credits the Field Guide under its CC BY
-4.0 license. Read state, starring, archiving, filters, and the other detail tabs
+4.0 license. Read state, starring, archiving, filters, and the Connect tab
 are not built yet; the [design reference](docs/design/README.md) shows the planned screens.
 
 Above the inbox cards, a banner names job sources whose latest recorded
@@ -45,7 +47,7 @@ Hosting must cost **0 USD/month**, so every piece fits a free tier:
 | Web app, server functions, daily check | [Vercel](https://vercel.com) Hobby plan, Next.js App Router | Free; one platform runs the UI, the API routes, and the built-in [cron](https://vercel.com/docs/cron-jobs). |
 | Database | [Neon](https://neon.com) Free Postgres | Free serverless Postgres that pairs with Vercel. |
 | Sign-in | [Better Auth](https://www.better-auth.com) with Google | Free library; sessions live in the app's own Neon database. See [Login](#login). |
-| AI | Google Gemini free tier | Free; tags jobs with `gemini-3.1-flash-lite`. Free Google Search grounding (later) is only available on Gemini 2.5 Flash / Flash-Lite. |
+| AI | Google Gemini free tier | Free; `gemini-3.1-flash-lite` tags jobs and writes company profiles. Gemini's Google Search grounding has no free-tier quota on Gemini 3 models (requests answer HTTP 429), and Gemini 2.5 models are closed to new keys, so company profiles cite sources the app gathers itself. |
 | Email-only newsletters (later) | A dedicated Gmail account + Google Apps Script | Free; the script forwards new mail to the app. See [`apps-script/`](apps-script/README.md). |
 
 Supabase, Cloudflare, Render, and GitHub Actions scheduling are deliberately not
@@ -143,7 +145,7 @@ commit real values. Every `.env*` file except `.env.example` is gitignored.
 | `BETTER_AUTH_SECRET` | Sign-in | Random string of at least 32 characters (`openssl rand -base64 32`) that signs session cookies. |
 | `BETTER_AUTH_URL` | Sign-in | The app's own address without a trailing slash, such as `http://localhost:3000` or `https://civic-job-board.vercel.app`. Google's redirect URI is this plus `/api/auth/callback/google`. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Sign-in | The Google OAuth client; see [`docs/deploy.md`](docs/deploy.md#step-4-create-the-google-oauth-client). |
-| `GEMINI_API_KEY` | Daily check | Google Gemini API key (free tier) for tagging jobs. When it is unset, tagging is skipped and recorded while fetching still works. |
+| `GEMINI_API_KEY` | Daily check, Company tab | Google Gemini API key (free tier) for tagging jobs and writing company profiles. When it is unset, tagging is skipped and recorded while fetching still works, and the Company tab shows an error for employers with no saved profile. |
 
 In production, set them in the Vercel project's environment variables
 ([`docs/deploy.md`](docs/deploy.md#step-5-set-the-environment-variables-in-vercel)).
@@ -422,6 +424,60 @@ requests to the app's own API
 So a run can chain to itself: before its time runs out, it makes an
 authenticated HTTP request to its own route to continue where it stopped, and
 each request gets a fresh 300-second limit.
+
+## Company tab
+
+The job detail sheet's Company tab shows an AI profile of the job's employer:
+what they do, mission, size and funding, recent news, an opinionated "Our take"
+(why it could be great, and what to know before applying), and the sources.
+Every sentence carries numbered citations that link to its sources; a section the
+sources say nothing about says so instead of guessing.
+
+**Sources.** All free and keyless, gathered by
+[`apps/web/src/lib/company-sources.ts`](apps/web/src/lib/company-sources.ts):
+
+- up to three of the employer's own saved job listings (its five newest jobs
+  with exactly that employer name, skipping descriptions under 80 characters
+  and repeated listing pages), cited by their listing page;
+- its English Wikipedia article: the page titled with the employer name (or the
+  page it redirects to), else the first of the top three search results whose
+  title holds every word of a one- or two-word name, or two thirds of a longer
+  one; disambiguation pages are skipped;
+- that article's Wikidata facts: type, founding year, headquarters, latest
+  employee count, latest US-dollar revenue, and official website.
+
+The source finder is one function type (`FindCompanySources`), so Gemini Search
+grounding or a search API could replace it without touching the prompt, cache,
+or display.
+
+**Writing.** One Gemini request (`gemini-3.1-flash-lite`) gets the numbered
+sources, today's date, and a news cutoff two years back, and answers in a JSON
+schema where each sentence lists the source numbers that state it. The app keeps
+only sentences citing at least one given source, drops unknown numbers, caps each
+list, and renumbers the cited sources in reading order; uncited sources are not
+shown. The profile links the Wikidata official website when it cites that source.
+
+**When.** The first open of the Company tab for an employer generates its profile
+(typically a few seconds) while a loading state shows; the Role tab stays usable.
+The profile is saved in `company_profiles`, keyed by the normalized employer name
+(case, accents, punctuation, `&` versus `and`, a leading "The", and trailing legal
+suffixes such as Inc, LLC, or PBC are ignored), with the model and a
+`generated_at` timestamp. Every later open, from any job with the same key, reads
+it with no AI call. Profiles are never refreshed or expired yet. Within one server
+instance, simultaneous opens of one employer share a single generation, and the
+first save wins.
+
+A failure (Wikipedia or Wikidata unreachable, a Gemini HTTP error such as 429 or
+503, a timeout, an unreadable answer, or a missing `GEMINI_API_KEY`) saves
+nothing and shows the reason with a **Try again** button. When no sources are
+found, an empty profile is saved without asking Gemini, and the tab says no public
+profile was found. A job with no employer shows "No employer listed" and never
+generates. Failures log one `[company-profile] failed` line with the employer key,
+step, and error, never source text or secrets.
+
+Each new employer costs one Gemini request against the free tier's daily limit
+shared with tagging, plus up to four Wikimedia API requests, which identify the
+app in their `User-Agent` as Wikimedia asks.
 
 ## Login
 

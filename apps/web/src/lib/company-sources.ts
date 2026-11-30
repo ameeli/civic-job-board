@@ -143,11 +143,15 @@ function current(claims: Claims, property: string): Statement[] {
 }
 
 const year = (time: string | undefined) => time?.match(/^[+-]?(\d{4})/)?.[1];
-const pointInTime = (statement: Statement) => year(statement.qualifiers?.P585?.[0]?.datavalue?.value?.time);
+const pointInTime = (statement: Statement) => statement.qualifiers?.P585?.[0]?.datavalue?.value?.time;
 
 /** The statement with the latest point in time (undated ones count as oldest). */
 function latest(statements: Statement[]): Statement | undefined {
-  return statements.toSorted((a, b) => Number(pointInTime(b) ?? 0) - Number(pointInTime(a) ?? 0))[0];
+  const order = (statement: Statement) => {
+    const date = pointInTime(statement)?.match(/^([+-]?\d+)-(\d{2})-(\d{2})/);
+    return Number(date?.[1] ?? 0) * 10_000 + Number(date?.[2] ?? 0) * 100 + Number(date?.[3] ?? 0);
+  };
+  return statements.toSorted((a, b) => order(b) - order(a))[0];
 }
 
 function quantity(statement: Statement | undefined, format: (amount: number, unit: string) => string | null) {
@@ -155,7 +159,7 @@ function quantity(statement: Statement | undefined, format: (amount: number, uni
   const amount = Number(value?.amount);
   if (!Number.isFinite(amount)) return null;
   const text = format(amount, value?.unit ?? "");
-  const when = pointInTime(statement!);
+  const when = year(pointInTime(statement!));
   return text && (when ? `${text} (${when})` : text);
 }
 

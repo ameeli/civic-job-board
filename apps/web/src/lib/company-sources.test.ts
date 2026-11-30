@@ -79,6 +79,29 @@ describe("findCompanySources", () => {
     expect(new URL(String(fetcher.mock.calls[0]![0])).searchParams.get("titles")).toBe("Code for America");
   });
 
+  it.each([
+    ["+2026-01-01T00:00:00Z", "+2026-10-01T00:00:00Z"],
+    ["+2026-10-01T00:00:00Z", "+2026-10-20T00:00:00Z"],
+  ])("selects later quantities between %s and %s with year-only display", async (earlier, later) => {
+    const statement = (amount: string, time: string) => ({
+      rank: "normal",
+      mainsnak: { datavalue: { value: { amount, unit: "http://www.wikidata.org/entity/Q4917" } } },
+      qualifiers: { P585: [{ datavalue: { value: { time } } }] },
+    });
+    for (const reverse of [false, true]) {
+      const counts = [statement("+100", earlier), statement("+200", later)];
+      const revenue = [statement("+1000", earlier), statement("+2000", later)];
+      stubWikimedia((_, url) => url.hostname === "www.wikidata.org"
+        ? { entities: { Q1: { claims: { P1128: reverse ? counts.toReversed() : counts, P2139: reverse ? revenue.toReversed() : revenue } } } }
+        : page(employer.name, { pageprops: { wikibase_item: "Q1" } }));
+
+      const sources = await findCompanySources({ name: employer.name, jobs: [] });
+      expect(sources.find(source => source.publisher === "Wikidata")?.text).toBe(
+        "Name: Q1\nEmployees: 200 (2026)\nTotal revenue: US$2,000 (2026)",
+      );
+    }
+  });
+
   it("falls back to a search result whose title names the employer, skipping disambiguation pages", async () => {
     stubWikimedia((params) => {
       if (params.get("list") === "search") {

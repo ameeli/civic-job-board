@@ -63,7 +63,11 @@ async function getJson(service: string, api: string, params: Record<string, stri
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
   if (!response.ok) throw new Error(`${service}: HTTP ${response.status}`);
-  return response.json();
+  const answer: unknown = await response.json();
+  if (answer !== null && typeof answer === "object" && "error" in answer) {
+    throw new Error(`${service}: API error`);
+  }
+  return answer;
 }
 
 interface WikipediaPage {

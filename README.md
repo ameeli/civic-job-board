@@ -20,8 +20,7 @@ employer, location, salary, an Apply link (the application link when present,
 otherwise the source listing), and two tabs: Role, with the summary, tags, sources,
 posted date, and an expandable full description, when available; and Company, an
 AI company profile with numbered citations (see [Company tab](#company-tab)).
-`&tab=company` in the address opens the sheet on the Company tab. Close or a click
-outside the sheet returns to the list. While it is open, keyboard focus stays in
+Close or a click outside the sheet returns to the list. While it is open, keyboard focus stays in
 the sheet; closing returns focus to the opening title when possible. An unknown
 or malformed job ID shows “Job not found” with the same close control.
 With no saved jobs, it prompts you to run the daily check. When Civic

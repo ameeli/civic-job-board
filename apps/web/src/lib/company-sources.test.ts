@@ -102,6 +102,23 @@ describe("findCompanySources", () => {
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
 
+  it.each(["page", "search", "claims", "labels"])("rejects an HTTP 200 API error during %s lookup", async (step) => {
+    stubWikimedia((params, url) => {
+      const error = { error: { code: "maxlag", info: "Waiting for replication" } };
+      if (url.hostname === "www.wikidata.org") {
+        if (step === "claims" || params.get("props") === "labels") return error;
+        return wikidataEntity;
+      }
+      if (step === "page" || params.get("list") === "search") return error;
+      if (step === "search") return { query: { pages: [{ title: employer.name, missing: true }] } };
+      return page(employer.name, { pageprops: { wikibase_item: "Q1" } });
+    });
+
+    await expect(findCompanySources(employer)).rejects.toThrow(
+      `${step === "page" || step === "search" ? "Wikipedia" : "Wikidata"}: API error`,
+    );
+  });
+
   it("throws when Wikipedia or Wikidata fails, so no partial profile is saved", async () => {
     stubWikimedia(() => new Response("", { status: 503 }));
     await expect(findCompanySources(employer)).rejects.toThrow("Wikipedia: HTTP 503");

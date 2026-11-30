@@ -38,14 +38,23 @@ const listing = (sourceJobId: string, overrides: Partial<JobListing> = {}): JobL
 
 it("reads the employer's newest jobs with one listing each", async () => {
   await saveListing(db, listing("1"));
+  await saveListing(db, listing("2", { source: "dscovery", sourceUrl: "https://dscovery.example/2", description: "Practice: Engineering" }));
   await saveListing(db, listing("2"));
-  await saveListing(db, { ...listing("2"), source: "dscovery", sourceUrl: "https://dscovery.example/2" });
   await saveListing(db, listing("3", { employerName: "Someone Else" }));
   await saveListing(db, listing("4", { postedAt: null }));
 
   expect(await readEmployerJobs(db, "Nava PBC", 2)).toEqual([
-    { title: "Job 2", location: "Remote", description: "About job 2.", source: "dscovery", sourceUrl: "https://dscovery.example/2" },
+    { title: "Job 2", location: "Remote", description: "", source: "dscovery", sourceUrl: "https://dscovery.example/2" },
     { title: "Job 1", location: "Remote", description: "About job 1.", source: "tech-jobs-for-gov", sourceUrl: "https://tjfg.example/1" },
   ]);
   expect(await readEmployerJobs(db, "Nava PBC", 5)).toHaveLength(3);
+});
+
+it("omits merged-job descriptions regardless of listing save order", async () => {
+  await saveListing(db, listing("1"));
+  await saveListing(db, listing("1", { sourceJobId: "other", sourceUrl: "https://tjfg.example/other", description: "A different listing's description." }));
+
+  expect(await readEmployerJobs(db, "Nava PBC", 5)).toEqual([
+    { title: "Job 1", location: "Remote", description: "", source: "tech-jobs-for-gov", sourceUrl: expect.any(String) },
+  ]);
 });

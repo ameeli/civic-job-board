@@ -27,7 +27,8 @@ export async function saveCompanyProfile(
  */
 export function readEmployerJobs(db: Db, employerName: string, limit: number) {
   return db.select({
-    title: jobs.title, location: jobs.location, description: jobs.description,
+    title: jobs.title, location: jobs.location,
+    description: sql<string>`case when count(*) = 1 then ${jobs.description} else '' end`,
     source: sql<string>`(array_agg(${jobListings.source} order by ${jobListings.source}))[1]`,
     sourceUrl: sql<string>`(array_agg(${jobListings.sourceUrl} order by ${jobListings.source}))[1]`,
   }).from(jobs).innerJoin(jobListings, eq(jobListings.jobId, jobs.id))

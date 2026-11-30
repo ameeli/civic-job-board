@@ -12,7 +12,7 @@ import { TodayHeading } from "./today-heading";
 import { JobDetailSheet } from "./job-detail-sheet";
 import styles from "./page.module.css";
 
-/** The saved jobs; `?job=<id>` also opens that job's detail sheet, on its Company tab with `&tab=company`. */
+/** The saved jobs; `?job=<id>` also opens that job's detail sheet. */
 export default async function HomePage({ searchParams }: PageProps<"/">) {
   // The proxy already requires a session; this keeps the page safe on its own.
   const session = await getAllowedSession(await headers());
@@ -20,7 +20,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
     redirect("/sign-in");
   }
 
-  const { job: openJobId, tab } = await searchParams;
+  const { job: openJobId } = await searchParams;
   const db = getDb();
   const [jobs, openJob, sourceProblems] = await Promise.all([
     readJobs(db),
@@ -73,7 +73,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         )}
       </main>
       {openJob !== undefined && (
-        <JobDetailSheet job={openJob} openerId={`job-${openJobId}`} tab={tab === "company" ? "company" : "role"} />
+        <JobDetailSheet job={openJob} openerId={`job-${openJobId}`} />
       )}
     </>
   );

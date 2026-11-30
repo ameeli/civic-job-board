@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import styles from "./today-heading.module.css";
 
 const todayFormat = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" });
 function subscribe(onChange: () => void) {
@@ -27,5 +28,5 @@ function subscribe(onChange: () => void) {
  */
 export function TodayHeading() {
   const today = useSyncExternalStore(subscribe, () => todayFormat.format(new Date()), () => null);
-  return <h2 className="inbox-date">{today}</h2>;
+  return <h2 className={styles.date}>{today}</h2>;
 }

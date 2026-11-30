@@ -1,0 +1,12 @@
+.date {
+  min-height: 1.12em;
+  font-size: 2.125rem;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+}
+
+@media (max-width: 480px) {
+  .date {
+    font-size: 1.75rem;
+  }
+}

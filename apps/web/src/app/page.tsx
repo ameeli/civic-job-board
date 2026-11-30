@@ -1,5 +1,5 @@
 import { CTFG_SOURCE } from "@civic-job-board/core/civic-tech-field-guide";
-import { readJobs, readSourceProblems } from "@civic-job-board/db";
+import { readJob, readJobs, readSourceProblems } from "@civic-job-board/db";
 import { getDb } from "@/lib/db";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -9,23 +9,31 @@ import { sourceName } from "@/lib/job-display";
 import { signOut } from "./actions";
 import { JobCard } from "./job-card";
 import { TodayHeading } from "./today-heading";
+import { JobDetailSheet } from "./job-detail-sheet";
+import styles from "./page.module.css";
 
-export default async function HomePage() {
+/** The saved jobs; `?job=<id>` also opens that job's detail sheet. */
+export default async function HomePage({ searchParams }: PageProps<"/">) {
   // The proxy already requires a session; this keeps the page safe on its own.
   const session = await getAllowedSession(await headers());
   if (!session) {
     redirect("/sign-in");
   }
 
+  const { job: openJobId } = await searchParams;
   const db = getDb();
-  const [jobs, sourceProblems] = await Promise.all([readJobs(db), readSourceProblems(db, JOB_SOURCES, new Date())]);
+  const [jobs, openJob, sourceProblems] = await Promise.all([
+    readJobs(db),
+    typeof openJobId === "string" ? readJob(db, openJobId) : undefined,
+    readSourceProblems(db, JOB_SOURCES, new Date()),
+  ]);
 
   return (
     <>
-      <header className="site-header">
-        <h1 className="site-title">Civic Job Board</h1>
-        <div className="account">
-          <span className="account-email">
+      <header className={styles.header}>
+        <h1 className={styles.title}>Civic Job Board</h1>
+        <div className={styles.account}>
+          <span className={styles.email}>
             Signed in as {session.user.email}
           </span>
           <form action={signOut}>
@@ -35,13 +43,13 @@ export default async function HomePage() {
           </form>
         </div>
       </header>
-      <main className="inbox">
-        <div className="inbox-header">
+      <main className={styles.inbox}>
+        <div>
           <TodayHeading />
-          <p className="inbox-count">{jobs.length} {jobs.length === 1 ? "job" : "jobs"}</p>
+          <p className={styles.count}>{jobs.length} {jobs.length === 1 ? "job" : "jobs"}</p>
         </div>
         {(sourceProblems.failed.length > 0 || sourceProblems.stale.length > 0) && (
-          <div className="source-banner" role="status">
+          <div className={styles.sourceBanner} role="status">
             {sourceProblems.failed.length > 0 && (
               <div>Last daily check failed or found nothing for: {sourceProblems.failed.map(sourceName).join(", ")}</div>
             )}
@@ -51,19 +59,20 @@ export default async function HomePage() {
           </div>
         )}
         {jobs.length ? (
-          <div className="job-cards">
+          <div className={styles.jobCards}>
             {jobs.map(job => <JobCard key={job.id} job={job} />)}
           </div>
         ) : (
-          <p className="inbox-empty">No jobs saved yet - run the daily check</p>
+          <p className={styles.empty}>No jobs saved yet - run the daily check</p>
         )}
         {jobs.some((job) => job.sources.includes(CTFG_SOURCE)) && (
-          <p className="inbox-credit">
+          <p className={styles.credit}>
             Jobs from the <a href="https://civictech.guide">Civic Tech Field Guide</a> are shared under{" "}
             <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
           </p>
         )}
       </main>
+      {openJob !== undefined && <JobDetailSheet job={openJob} openerId={`job-${openJobId}`} />}
     </>
   );
 }

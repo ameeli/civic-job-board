@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import styles from "./sheet-dialog.module.css";
 
 export function SheetDialog({ children, openerId }: { children: ReactNode; openerId: string }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -19,7 +20,7 @@ export function SheetDialog({ children, openerId }: { children: ReactNode; opene
   return (
     <dialog
       ref={dialogRef}
-      className="sheet"
+      className={styles.sheet}
       aria-labelledby="sheet-title"
       onCancel={(event) => {
         event.preventDefault();

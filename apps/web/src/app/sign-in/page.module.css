@@ -1,0 +1,46 @@
+.page {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 32px 16px;
+}
+
+.card {
+  display: grid;
+  gap: 24px;
+  width: 100%;
+  max-width: 400px;
+  padding: 32px 28px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgb(var(--shadow-color) / 0.06), 0 4px 14px rgb(var(--shadow-color) / 0.05);
+}
+
+.card h1 {
+  font-size: 2rem;
+}
+
+.intro {
+  display: grid;
+  gap: 8px;
+}
+
+.intro p {
+  color: var(--ink-muted);
+}
+
+.submit {
+  width: 100%;
+}
+
+.note {
+  color: var(--ink-muted);
+  font-size: 0.875rem;
+}
+
+@media (max-width: 480px) {
+  .card {
+    padding: 28px 20px;
+  }
+}

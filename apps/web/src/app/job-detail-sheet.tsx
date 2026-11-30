@@ -3,6 +3,7 @@ import type { readJob } from "@civic-job-board/db";
 import Link from "next/link";
 import { employerInitials, formatPostedDate, sourceName } from "@/lib/job-display";
 import { SheetDialog } from "./sheet-dialog";
+import styles from "./job-detail-sheet.module.css";
 
 type Job = NonNullable<Awaited<ReturnType<typeof readJob>>>;
 
@@ -10,21 +11,21 @@ type Job = NonNullable<Awaited<ReturnType<typeof readJob>>>;
 export function JobDetailSheet({ job, openerId }: { job: Job | null; openerId: string }) {
   return (
     <SheetDialog openerId={openerId}>
-      <div className="sheet-bar">
+      <div className={styles.bar}>
         <Link href="/" scroll={false} className="button button-quiet">
           Close
         </Link>
       </div>
-      <div className="sheet-body">{job ? <JobDetail job={job} /> : <JobNotFound />}</div>
+      <div className={styles.body}>{job ? <JobDetail job={job} /> : <JobNotFound />}</div>
     </SheetDialog>
   );
 }
 
 function JobNotFound() {
   return (
-    <div className="sheet-head">
+    <div className={styles.head}>
       <h2 id="sheet-title">Job not found</h2>
-      <p className="sheet-muted">It may have been merged into another job, or the link is wrong.</p>
+      <p className={styles.muted}>It may have been merged into another job, or the link is wrong.</p>
     </div>
   );
 }
@@ -37,30 +38,30 @@ function JobDetail({ job }: { job: Job }) {
 
   return (
     <>
-      <header className="sheet-head">
+      <header className={styles.head}>
         {job.employerName && (
-          <p className="sheet-employer">
+          <p className={styles.employer}>
             <span className="employer-badge" aria-hidden="true">{employerInitials(job.employerName)}</span>
             {job.employerName}
           </p>
         )}
         <h2 id="sheet-title">{job.title}</h2>
         {(job.location || job.salary) && (
-          <p className="sheet-muted">{[job.location, job.salary].filter(Boolean).join(" · ")}</p>
+          <p className={styles.muted}>{[job.location, job.salary].filter(Boolean).join(" · ")}</p>
         )}
         {applyUrl && (
-          <a href={applyUrl} target="_blank" rel="noreferrer" className="button button-primary sheet-apply">
+          <a href={applyUrl} target="_blank" rel="noreferrer" className={`button button-primary ${styles.apply}`}>
             Apply
           </a>
         )}
       </header>
       {/* Role is the only tab so far; it becomes a real tab list when a second tab arrives. */}
-      <div className="sheet-tabs">
-        <h3 className="sheet-tab">Role</h3>
+      <div className={styles.tabs}>
+        <h3 className={styles.tab}>Role</h3>
       </div>
-      <section className="sheet-panel">
-        {job.summary && <p className="sheet-summary">{job.summary}</p>}
-        <dl className="sheet-facts">
+      <section className={styles.panel}>
+        {job.summary && <p className={styles.summary}>{job.summary}</p>}
+        <dl className={styles.facts}>
           {tags && (
             <>
               <dt>Roles</dt>
@@ -88,7 +89,7 @@ function JobDetail({ job }: { job: Job }) {
           )}
         </dl>
         {job.description && (
-          <details className="sheet-description">
+          <details className={styles.description}>
             <summary>Full description</summary>
             {/* Stored descriptions are plain text; React escapes it and CSS keeps its line breaks. */}
             <p>{job.description}</p>

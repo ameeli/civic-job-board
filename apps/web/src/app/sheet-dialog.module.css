@@ -1,0 +1,50 @@
+/* A sheet that slides in from the right over the page. */
+
+.sheet::backdrop {
+  background: rgb(40 33 20 / 0.3);
+}
+
+.sheet {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  flex-direction: column;
+  width: min(800px, calc(100% - 56px));
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0 0 0 auto;
+  padding: 0;
+  overflow: hidden;
+  color: var(--ink);
+  background: var(--surface);
+  border: 0;
+  border-left: 1px solid var(--line);
+  box-shadow: -24px 0 64px rgb(var(--shadow-color) / 0.2);
+  animation: slide-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sheet[open] {
+  display: flex;
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateX(48px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet {
+    animation: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .sheet {
+    width: 100%;
+    border-left: 0;
+  }
+}

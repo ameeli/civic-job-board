@@ -7,7 +7,7 @@ type NewJob = typeof jobs.$inferInsert;
 
 /** One board's post of a job, as a source's mapper returns it. */
 export type JobListing =
-  Omit<NewJob, "id" | "roleTags" | "sectorTags" | "seniority" | "summary" | "taggedAt">
+  Omit<NewJob, "id" | "roleTags" | "sectorTags" | "seniority" | "summary" | "taggedAt" | "textSource" | "textSourceJobId">
   & Omit<typeof jobListings.$inferInsert, "jobId">;
 
 /**
@@ -28,8 +28,9 @@ export async function saveListing(db: Db, listing: JobListing): Promise<boolean>
     } : null;
     const { saveInto, deleteJob } = chooseListingJob(matching?.id ?? null, listedJob);
 
-    if (saveInto) await tx.update(jobs).set(job).where(eq(jobs.id, saveInto));
-    const jobId = saveInto ?? (await tx.insert(jobs).values(job).returning({ id: jobs.id }))[0]!.id;
+    const text = { ...job, textSource: source, textSourceJobId: sourceJobId };
+    if (saveInto) await tx.update(jobs).set(text).where(eq(jobs.id, saveInto));
+    const jobId = saveInto ?? (await tx.insert(jobs).values(text).returning({ id: jobs.id }))[0]!.id;
     await tx.insert(jobListings).values({ source, sourceJobId, sourceUrl, jobId })
       .onConflictDoUpdate({ target: [jobListings.source, jobListings.sourceJobId], set: { sourceUrl, jobId } });
     if (deleteJob) await tx.delete(jobs).where(eq(jobs.id, deleteJob));

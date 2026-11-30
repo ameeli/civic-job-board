@@ -158,6 +158,8 @@ export const jobs = pgTable("jobs", {
   location: text("location"),
   salary: text("salary"),
   description: text("description").notNull(),
+  textSource: text("text_source"),
+  textSourceJobId: text("text_source_job_id"),
   applyUrl: text("apply_url"),
   postedAt: timestamp("posted_at", { withTimezone: true }),
   deadline: text("deadline"),

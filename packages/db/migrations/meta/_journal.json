@@ -43,6 +43,13 @@
       "when": 1796078637242,
       "tag": "0005_company_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796080345160,
+      "tag": "0006_dapper_master_mold",
+      "breakpoints": true
     }
   ]
 }

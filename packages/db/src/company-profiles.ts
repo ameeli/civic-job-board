@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { Db } from "./client";
 import { companyProfiles, jobListings, jobs } from "./schema";
 
@@ -23,15 +23,18 @@ export async function saveCompanyProfile(
 
 /**
  * Up to `limit` jobs with exactly this employer name, newest posted first, each with one
- * listing's source and link (the first by source name).
+ * listing's source and link.
  */
 export function readEmployerJobs(db: Db, employerName: string, limit: number) {
   return db.select({
-    title: jobs.title, location: jobs.location,
-    description: sql<string>`case when count(*) = 1 then ${jobs.description} else '' end`,
-    source: sql<string>`(array_agg(${jobListings.source} order by ${jobListings.source}))[1]`,
-    sourceUrl: sql<string>`(array_agg(${jobListings.sourceUrl} order by ${jobListings.source}))[1]`,
-  }).from(jobs).innerJoin(jobListings, eq(jobListings.jobId, jobs.id))
-    .where(eq(jobs.employerName, employerName)).groupBy(jobs.id)
+    title: jobs.title, location: jobs.location, description: jobs.description,
+    source: jobListings.source,
+    sourceUrl: jobListings.sourceUrl,
+  }).from(jobs).innerJoin(jobListings, and(
+    eq(jobListings.jobId, jobs.id),
+    eq(jobListings.source, jobs.textSource),
+    eq(jobListings.sourceJobId, jobs.textSourceJobId),
+  ))
+    .where(eq(jobs.employerName, employerName))
     .orderBy(sql`${jobs.postedAt} desc nulls last`, jobs.id).limit(limit);
 }

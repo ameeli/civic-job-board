@@ -198,6 +198,8 @@ exactly the same apply link and title, from any source or reposted on one
 board, are one job, which shows the text of the listing saved last; a listing
 with no apply link is always a job of its own. A board's edit to a listing
 updates its job in place, or moves the listing to the job it now matches.
+Each save records the text's listing identity in `jobs.text_source` and
+`jobs.text_source_job_id` alongside the text, for company-source citations.
 When a listing leaves a shared job (for example after its title changes), the job left behind keeps showing the moved listing's text until a remaining listing is saved again, normally on that source's next successful daily fetch. A
 fetch, mapping, or save failure ends that source's check
 and records the error, while earlier saves remain; other sources are checked by
@@ -437,7 +439,10 @@ sources say nothing about says so instead of guessing.
 
 - up to three of the employer's own saved job listings (its five newest jobs
   with exactly that employer name, skipping descriptions under 80 characters
-  and repeated listing pages), cited by their listing page;
+  and repeated listing pages), cited by the page of the listing that supplied
+  the displayed text. Only jobs whose recorded text listing still belongs to
+  them are eligible; legacy rows without provenance and text left behind by a
+  departed listing are omitted until a remaining listing is saved again;
 - its English Wikipedia article: the page titled with the employer name (or the
   page it redirects to), else the first of the top three search results whose
   title holds every word of a one- or two-word name, or two thirds of a longer

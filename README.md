@@ -437,8 +437,8 @@ sources say nothing about says so instead of guessing.
 **Sources.** All free and keyless, gathered by
 [`apps/web/src/lib/company-sources.ts`](apps/web/src/lib/company-sources.ts):
 
-- up to three of the employer's own saved job listings (its five newest jobs
-  with exactly that employer name, skipping descriptions under 80 characters
+- up to three of the employer's own saved job listings (its five newest eligible
+  jobs with exactly that employer name, skipping descriptions under 80 characters
   and repeated listing pages), cited by the page of the listing that supplied
   the displayed text. Only jobs whose recorded text listing still belongs to
   them are eligible; legacy rows without provenance and text left behind by a
@@ -447,8 +447,10 @@ sources say nothing about says so instead of guessing.
   page it redirects to), else the first of the top three search results whose
   title holds every word of a one- or two-word name, or two thirds of a longer
   one; disambiguation pages are skipped;
-- that article's Wikidata facts: type, founding year, headquarters, latest
-  employee count, latest US-dollar revenue, and official website.
+- that article's Wikidata facts: type, founding year, headquarters, employee
+  count, US-dollar revenue, and official website. Deprecated statements are
+  excluded and preferred statements take precedence; employee count and revenue
+  use the latest full point-in-time date, displayed as a year.
 
 The source finder is one function type (`FindCompanySources`), so Gemini Search
 grounding or a search API could replace it without touching the prompt, cache,
@@ -479,9 +481,10 @@ profile was found. A job with no employer shows "No employer listed" and never
 generates. Failures log one `[company-profile] failed` line with the employer key,
 step, and error, never source text or secrets.
 
-Each new employer costs one Gemini request against the free tier's daily limit
-shared with tagging, plus up to four Wikimedia API requests, which identify the
-app in their `User-Agent` as Wikimedia asks.
+An uncached employer requires up to seven Wikimedia API requests, which identify
+the app in their `User-Agent` as Wikimedia asks. When sources are found, generation
+also costs one Gemini request against the free tier's daily limit shared with
+tagging; a cached profile requires neither lookup nor generation.
 
 ## Login
 

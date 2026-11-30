@@ -22,8 +22,9 @@ export async function saveCompanyProfile(
 }
 
 /**
- * Up to `limit` jobs with exactly this employer name, newest posted first, each with one
- * listing's source and link.
+ * Up to `limit` jobs with exactly this employer name, newest posted first. Only text
+ * whose recorded listing still belongs to the job is safe to cite; that listing supplies
+ * the source and link. Legacy text and text left behind by a departed listing are omitted.
  */
 export function readEmployerJobs(db: Db, employerName: string, limit: number) {
   return db.select({

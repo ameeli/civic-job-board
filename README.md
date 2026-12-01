@@ -438,7 +438,8 @@ section the sources say nothing about says so instead of guessing.
 three of its five newest jobs with exactly that employer name, skipping
 descriptions under 80 characters and repeated listing pages, each cited by the
 page of the listing its text came from. Jobs saved before text provenance was
-recorded count only when they have a single listing. The source step is one
+recorded are not used as sources until the next daily check re-saves their
+listing; every daily check re-saves every listing still on its board. The source step is one
 function type (`FindCompanySources` in
 [`apps/web/src/lib/company-sources.ts`](apps/web/src/lib/company-sources.ts)),
 so more sources can be added without changing the prompt, cache, or display.

@@ -1,0 +1,27 @@
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+}
+
+.md .name {
+  font-weight: 650;
+}
+
+.lg {
+  gap: 16px;
+}
+
+.lg .name {
+  font-size: 1.5rem;
+}
+
+/* After `.md .name`, which it must outweigh. */
+.name.missing {
+  font-weight: 400;
+}

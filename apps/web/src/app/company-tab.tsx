@@ -9,27 +9,26 @@ import {
   CompanyNoEmployer,
   CompanyNoSummary,
   CompanyProfileView,
-  type CompanyIdentity,
 } from "./company-profile-view";
 
 type CompanyTabState = { status: "loading" } | CompanyProfileResult;
 
 /** Renders each Company tab state; a pure function of the state so it can be tested without a browser. */
-export function CompanyTabContent({ company, state, onRetry }: {
-  company: CompanyIdentity | null; state: CompanyTabState; onRetry: () => void;
+export function CompanyTabContent({ employerName, state, onRetry }: {
+  employerName: string | null; state: CompanyTabState; onRetry: () => void;
 }) {
-  if (!company || state.status === "no-employer") return <CompanyNoEmployer />;
+  if (!employerName || state.status === "no-employer") return <CompanyNoEmployer />;
   switch (state.status) {
     case "loading":
-      return <CompanyLoading company={company} />;
+      return <CompanyLoading employerName={employerName} />;
     case "ready":
-      return <CompanyProfileView company={company} profile={state.profile} generatedAt={state.generatedAt} />;
+      return <CompanyProfileView employerName={employerName} profile={state.profile} generatedAt={state.generatedAt} />;
     case "no-sources":
-      return <CompanyNoSummary company={company} />;
+      return <CompanyNoSummary employerName={employerName} />;
     case "not-found":
-      return <CompanyError company={company} message="This job no longer exists." onRetry={onRetry} />;
+      return <CompanyError employerName={employerName} message="This job no longer exists." onRetry={onRetry} />;
     case "error":
-      return <CompanyError company={company} message={state.message} onRetry={onRetry} />;
+      return <CompanyError employerName={employerName} message={state.message} onRetry={onRetry} />;
   }
 }
 
@@ -37,8 +36,8 @@ export function CompanyTabContent({ company, state, onRetry }: {
  * The Company tab's content. It is mounted the first time the tab opens, which asks the
  * server for the employer's profile (cached, or generated on this first open).
  */
-export function CompanyTab({ jobId, company }: { jobId: string; company: CompanyIdentity | null }) {
-  const [state, setState] = useState<CompanyTabState>(company ? { status: "loading" } : { status: "no-employer" });
+export function CompanyTab({ jobId, employerName }: { jobId: string; employerName: string | null }) {
+  const [state, setState] = useState<CompanyTabState>(employerName ? { status: "loading" } : { status: "no-employer" });
   const started = useRef(false);
 
   const load = useCallback(async () => {
@@ -51,14 +50,14 @@ export function CompanyTab({ jobId, company }: { jobId: string; company: Company
 
   useEffect(() => {
     // Once per mount, including React's development double effect run.
-    if (!company || started.current) return;
+    if (!employerName || started.current) return;
     started.current = true;
     void load();
-  }, [company, load]);
+  }, [employerName, load]);
 
   return (
     <CompanyTabContent
-      company={company}
+      employerName={employerName}
       state={state}
       onRetry={() => {
         setState({ status: "loading" });

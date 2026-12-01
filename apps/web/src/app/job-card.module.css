@@ -1,10 +1,7 @@
 .card {
   position: relative;
   padding: 18px 20px 12px 22px;
-  background: var(--surface);
-  border: 1px solid var(--line);
   border-radius: 18px;
-  box-shadow: 0 1px 2px rgb(var(--shadow-color) / 0.06), 0 4px 14px rgb(var(--shadow-color) / 0.05);
   font-size: 0.875rem;
   transition: box-shadow 150ms ease, border-color 150ms ease;
 }
@@ -19,27 +16,9 @@
   outline-offset: 2px;
 }
 
-.top {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.employer {
-  flex: 1;
-  min-width: 0;
-  font-weight: 650;
-}
-
-.employerMissing {
-  color: var(--ink-faint);
-  font-weight: 400;
-}
-
 .posted {
   align-self: flex-start;
   padding-top: 2px;
-  color: var(--ink-faint);
   font-size: 0.78125rem;
   white-space: nowrap;
 }
@@ -72,7 +51,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px 8px;
-  color: var(--ink-muted);
   font-size: 0.84375rem;
 }
 
@@ -84,16 +62,13 @@
 
 .summary {
   margin-top: 10px;
-  color: var(--ink-muted);
 }
 
 .tags {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin: 13px 0 0;
-  padding: 0;
-  list-style: none;
+  margin-top: 13px;
 }
 
 .sources {
@@ -105,10 +80,6 @@
   padding-top: 10px;
   border-top: 1px dashed var(--line-strong);
   font-size: 0.78125rem;
-}
-
-.sourcesLabel {
-  color: var(--ink-faint);
 }
 
 @media (max-width: 480px) {

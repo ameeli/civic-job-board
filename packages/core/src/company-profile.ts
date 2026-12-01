@@ -57,9 +57,10 @@ const MAX_SOURCE_CHARS = 4_000;
 const NEWS_YEARS = 2;
 const day = (date: Date) => date.toISOString().slice(0, 10);
 
+// Each source reaches the model numbered [1], [2], ...; a claim cites sources by those numbers.
 const INSTRUCTIONS = `You write short company profiles for someone deciding whether to apply to a job there.
 Use ONLY the numbered sources you are given; never add outside knowledge.
-Every claim is one plain English sentence of 35 words or fewer. List only the numbers of the sources that state that claim itself; never cite a source just because it is about the employer. Do not put source numbers in the sentence.
+Every claim is one plain English sentence of 35 words or fewer. List only the source numbers ([1], [2], ...) that state that claim itself; never cite a source just because it is about the employer. Do not put source numbers in the sentence.
 Leave a list empty when the sources say nothing for it; an empty list is better than a guess.
 - whatTheyDo (1-${MAX_CLAIMS.whatTheyDo}): what the organization does and for whom.
 - mission (0-${MAX_CLAIMS.mission}): its stated mission or purpose.

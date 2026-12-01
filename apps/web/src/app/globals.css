@@ -114,17 +114,53 @@ a {
   background: var(--hover);
 }
 
+/* Shared utilities: text, layout, lists, surfaces, and icons. Components keep only what is theirs. */
+
 .nowrap {
   white-space: nowrap;
 }
 
-.alert {
-  padding: 12px 14px;
-  background: var(--danger-surface);
-  border: 1px solid var(--danger-line);
-  border-radius: 8px;
-  color: var(--danger-ink);
-  font-size: 0.9375rem;
+.muted {
+  color: var(--ink-muted);
+}
+
+.faint {
+  color: var(--ink-faint);
+}
+
+.strong {
+  font-weight: 650;
+}
+
+.stack {
+  display: grid;
+  gap: 8px;
+}
+
+.stack-tight {
+  gap: 4px;
+}
+
+.list-reset {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.surface-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 2px rgb(var(--shadow-color) / 0.06), 0 4px 14px rgb(var(--shadow-color) / 0.05);
+}
+
+.divider-top {
+  border-top: 1px solid var(--line);
+}
+
+.icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
 }
 
 .employer-badge {
@@ -140,6 +176,12 @@ a {
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1;
+}
+
+.employer-badge-lg {
+  width: 52px;
+  height: 52px;
+  font-size: 1.125rem;
 }
 
 .chip {

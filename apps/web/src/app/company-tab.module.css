@@ -1,35 +1,8 @@
+/* Company tab layout and its cited-summary pieces. Shared text, list, and icon styles are global utilities. */
+
 .company {
   display: grid;
   gap: 22px;
-}
-
-.icon {
-  flex: none;
-  width: 14px;
-  height: 14px;
-}
-
-.muted {
-  color: var(--ink-muted);
-}
-
-/* The employer: a large badge and its name. */
-
-.identity {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.badge {
-  width: 52px;
-  height: 52px;
-  font-size: 1.125rem;
-}
-
-.name {
-  min-width: 0;
-  font-size: 1.5rem;
 }
 
 .aiLine {
@@ -43,21 +16,14 @@
 }
 
 /* Inline, so the icon stays on the first line when the label wraps. */
-.aiLabel .icon {
+.aiLabel :global(.icon) {
   margin-right: 6px;
   vertical-align: -2px;
 }
 
-/* Sections: a small uppercase label over cited sentences. */
-
-.section {
-  display: grid;
-  gap: 8px;
-}
-
+/* A section's small uppercase label over cited sentences. */
 .label {
   margin: 0;
-  color: var(--ink-muted);
   font-family: var(--font-body);
   font-size: 0.75rem;
   font-weight: 600;
@@ -82,28 +48,27 @@
 }
 
 .none {
-  color: var(--ink-faint);
   font-size: 0.875rem;
   font-style: italic;
 }
 
-.claimEnd {
-  white-space: nowrap;
-}
-
-.citation {
+/* A small numbered box: a citation after a sentence, or a source's number in the list. */
+.numChip {
   display: inline-grid;
   place-items: center;
-  min-width: 18px;
-  height: 18px;
-  margin-left: 3px;
   padding: 0 4px;
   border-radius: 4px;
   background: var(--chip);
   color: var(--ink-muted);
-  font-size: 0.6875rem;
   font-weight: 600;
   line-height: 1;
+}
+
+.citation {
+  min-width: 18px;
+  height: 18px;
+  margin-left: 3px;
+  font-size: 0.6875rem;
   text-decoration: none;
   vertical-align: 2px;
 }
@@ -118,14 +83,9 @@
   outline-offset: 1px;
 }
 
-/* Sources: numbered like the citations. */
-
 .sourceList {
   display: grid;
   gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
   font-size: 0.9375rem;
 }
 
@@ -136,18 +96,10 @@
 }
 
 .sourceNumber {
-  display: inline-grid;
-  place-items: center;
   flex: none;
   min-width: 20px;
   height: 20px;
-  padding: 0 4px;
-  border-radius: 4px;
-  background: var(--chip);
-  color: var(--ink-muted);
   font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1;
 }
 
 .sourceText {
@@ -165,39 +117,16 @@
 }
 
 .sourceMeta {
-  color: var(--ink-faint);
   font-size: 0.8125rem;
 }
 
 .generated {
   padding-top: 16px;
-  border-top: 1px solid var(--line);
-  color: var(--ink-faint);
   font-size: 0.8125rem;
 }
 
-/* Empty, loading, and error states. */
-
-.notice {
-  display: grid;
-  gap: 4px;
-  padding: 18px 20px;
-  border: 1px dashed var(--line-strong);
-  border-radius: 14px;
-}
-
-.noticeTitle {
-  font-weight: 650;
-}
-
 .loadingText {
-  display: grid;
-  gap: 4px;
   font-size: 0.9375rem;
-}
-
-.errorTitle {
-  font-weight: 650;
 }
 
 .retry {

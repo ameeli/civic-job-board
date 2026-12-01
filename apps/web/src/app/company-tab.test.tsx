@@ -6,7 +6,6 @@ import { CompanyTabContent } from "./company-tab";
 // The tab's server action is not called when rendering a given state.
 vi.mock("./actions", () => ({ loadCompanyProfileAction: vi.fn() }));
 
-const company = { name: "Code for America", initials: "CF" };
 const generatedAt = "2026-11-30T20:00:00.000Z";
 
 const profile: CompanyProfile = {
@@ -27,8 +26,8 @@ const profile: CompanyProfile = {
 };
 const empty: CompanyProfile = { sections: { whatTheyDo: [], mission: [], sizeAndFunding: [], recentNews: [] }, sources: [] };
 
-const render = (state: Parameters<typeof CompanyTabContent>[0]["state"], identity: typeof company | null = company) =>
-  renderToStaticMarkup(<CompanyTabContent company={identity} state={state} onRetry={() => {}} />);
+const render = (state: Parameters<typeof CompanyTabContent>[0]["state"], employerName: string | null = "Code for America") =>
+  renderToStaticMarkup(<CompanyTabContent employerName={employerName} state={state} onRetry={() => {}} />);
 
 /** Every citation link as "number -> url". */
 const citations = (html: string) =>

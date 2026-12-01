@@ -24,17 +24,6 @@
   font-size: 2rem;
 }
 
-.employer {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-weight: 650;
-}
-
-.muted {
-  color: var(--ink-muted);
-}
-
 .apply {
   justify-self: start;
   margin-top: 12px;
@@ -65,7 +54,6 @@
 
 .description {
   padding-top: 20px;
-  border-top: 1px solid var(--line);
 }
 
 .description summary {

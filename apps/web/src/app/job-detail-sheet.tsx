@@ -1,7 +1,9 @@
 import { jobTagLabels } from "@civic-job-board/core/job-tags";
 import type { readJob } from "@civic-job-board/db";
 import Link from "next/link";
-import { employerInitials, formatPostedDate, sourceName } from "@/lib/job-display";
+import { formatPostedDate, sourceName } from "@/lib/job-display";
+import { EmployerIdentity } from "./employer-identity";
+import { ExternalLink } from "./external-link";
 import { JobDetailTabs } from "./job-detail-tabs";
 import { SheetDialog } from "./sheet-dialog";
 import styles from "./job-detail-sheet.module.css";
@@ -26,7 +28,7 @@ function JobNotFound() {
   return (
     <div className={styles.head}>
       <h2 id="sheet-title">Job not found</h2>
-      <p className={styles.muted}>It may have been merged into another job, or the link is wrong.</p>
+      <p className="muted">It may have been merged into another job, or the link is wrong.</p>
     </div>
   );
 }
@@ -40,25 +42,20 @@ function JobDetail({ job }: { job: Job }) {
   return (
     <>
       <header className={styles.head}>
-        {job.employerName && (
-          <p className={styles.employer}>
-            <span className="employer-badge" aria-hidden="true">{employerInitials(job.employerName)}</span>
-            {job.employerName}
-          </p>
-        )}
+        {job.employerName && <EmployerIdentity name={job.employerName} />}
         <h2 id="sheet-title">{job.title}</h2>
         {(job.location || job.salary) && (
-          <p className={styles.muted}>{[job.location, job.salary].filter(Boolean).join(" · ")}</p>
+          <p className="muted">{[job.location, job.salary].filter(Boolean).join(" · ")}</p>
         )}
         {applyUrl && (
-          <a href={applyUrl} target="_blank" rel="noreferrer" className={`button button-primary ${styles.apply}`}>
+          <ExternalLink href={applyUrl} className={`button button-primary ${styles.apply}`}>
             Apply
-          </a>
+          </ExternalLink>
         )}
       </header>
       <JobDetailTabs
         jobId={job.id}
-        company={job.employerName ? { name: job.employerName, initials: employerInitials(job.employerName) } : null}
+        employerName={job.employerName}
       >
         {job.summary && <p className={styles.summary}>{job.summary}</p>}
         <dl className={styles.facts}>
@@ -77,7 +74,7 @@ function JobDetail({ job }: { job: Job }) {
             {job.listings.map((listing, index) => (
               <span key={listing.source}>
                 {index > 0 && ", "}
-                <a href={listing.sourceUrl} target="_blank" rel="noreferrer">{sourceName(listing.source)}</a>
+                <ExternalLink href={listing.sourceUrl}>{sourceName(listing.source)}</ExternalLink>
               </span>
             ))}
           </dd>
@@ -89,7 +86,7 @@ function JobDetail({ job }: { job: Job }) {
           )}
         </dl>
         {job.description && (
-          <details className={styles.description}>
+          <details className={`${styles.description} divider-top`}>
             <summary>Full description</summary>
             {/* Stored descriptions are plain text; React escapes it and CSS keeps its line breaks. */}
             <p>{job.description}</p>

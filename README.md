@@ -20,8 +20,8 @@ employer, location, salary, an Apply link (the application link when present,
 otherwise the source listing), and two tabs: Role, with the summary, tags, sources,
 posted date, and an expandable full description, when available; and Company, an
 AI company profile with numbered citations (see [Company tab](#company-tab)).
-The sheet opens on Role; tab selection is local and resets when the sheet reopens.
-Close or a click outside the sheet returns to the list. While it is open, keyboard focus stays in
+The sheet opens on Role. Close or a click
+outside the sheet returns to the list. While it is open, keyboard focus stays in
 the sheet; closing returns focus to the opening title when possible. An unknown
 or malformed job ID shows “Job not found” with the same close control.
 With no saved jobs, it prompts you to run the daily check. When Civic
@@ -47,7 +47,7 @@ Hosting must cost **0 USD/month**, so every piece fits a free tier:
 | Web app, server functions, daily check | [Vercel](https://vercel.com) Hobby plan, Next.js App Router | Free; one platform runs the UI, the API routes, and the built-in [cron](https://vercel.com/docs/cron-jobs). |
 | Database | [Neon](https://neon.com) Free Postgres | Free serverless Postgres that pairs with Vercel. |
 | Sign-in | [Better Auth](https://www.better-auth.com) with Google | Free library; sessions live in the app's own Neon database. See [Login](#login). |
-| AI | Google Gemini free tier | Free; `gemini-3.1-flash-lite` tags jobs and writes company profiles. Gemini's Google Search grounding has no free-tier quota on Gemini 3 models (requests answer HTTP 429), and Gemini 2.5 models are closed to new keys, so company profiles cite sources the app gathers itself. |
+| AI | Google Gemini free tier | Free; `gemini-3.1-flash-lite` tags jobs and writes company profiles. Free Google Search grounding (later) is only available on Gemini 2.5 Flash / Flash-Lite. |
 | Email-only newsletters (later) | A dedicated Gmail account + Google Apps Script | Free; the script forwards new mail to the app. See [`apps-script/`](apps-script/README.md). |
 
 Supabase, Cloudflare, Render, and GitHub Actions scheduling are deliberately not
@@ -199,8 +199,8 @@ exactly the same apply link and title, from any source or reposted on one
 board, are one job, which shows the text of the listing saved last; a listing
 with no apply link is always a job of its own. A board's edit to a listing
 updates its job in place, or moves the listing to the job it now matches.
-Each save records the text's listing identity in `jobs.text_source` and
-`jobs.text_source_job_id` alongside the text, for company-source citations.
+Each save records which listing the job's text came from (`jobs.text_source` and
+`jobs.text_source_job_id`), so company profiles cite the page that text is on.
 When a listing leaves a shared job (for example after its title changes), the job left behind keeps showing the moved listing's text until a remaining listing is saved again, normally on that source's next successful daily fetch. A
 fetch, mapping, or save failure ends that source's check
 and records the error, while earlier saves remain; other sources are checked by
@@ -430,63 +430,40 @@ each request gets a fresh 300-second limit.
 ## Company tab
 
 The job detail sheet's Company tab shows an AI profile of the job's employer:
-what they do, mission, size and funding, recent news, an opinionated "Our take"
-(why it could be great, and what to know before applying), and the sources.
-Every sentence carries numbered citations that link to its sources; a section the
-sources say nothing about says so instead of guessing.
+what they do, mission, size and funding, and recent news, followed by its
+sources. Every sentence carries numbered citations linking to its sources; a
+section the sources say nothing about says so instead of guessing.
 
-**Sources.** All free and keyless, gathered by
-[`apps/web/src/lib/company-sources.ts`](apps/web/src/lib/company-sources.ts):
-
-- up to three of the employer's own saved job listings (its five newest eligible
-  jobs with exactly that employer name, skipping descriptions under 80 characters
-  and repeated listing pages), cited by the page of the listing that supplied
-  the displayed text. Only jobs whose recorded text listing still belongs to
-  them are eligible; legacy rows without provenance and text left behind by a
-  departed listing are omitted until a remaining listing is saved again;
-- its English Wikipedia article: the page titled with the employer name (or the
-  page it redirects to), else the first of the top three search results whose
-  title holds every word of a one- or two-word name, or two thirds of a longer
-  one, after normalizing names as for cache keys and excluding common filler
-  words such as "for" and "the"; disambiguation pages are skipped;
-- that article's Wikidata facts: type, founding year, headquarters, employee
-  count, US-dollar revenue, and official website. Deprecated statements are
-  excluded and preferred statements take precedence; employee count and revenue
-  use the latest full point-in-time date, displayed as a year.
-
-The source finder is one function type (`FindCompanySources`), so Gemini Search
-grounding or a search API could replace it without touching the prompt, cache,
-or display.
+**Sources.** For now, only the employer's own job listings saved here: up to
+three of its five newest jobs with exactly that employer name, skipping
+descriptions under 80 characters and repeated listing pages, each cited by the
+page of the listing its text came from. Jobs saved before text provenance was
+recorded count only when they have a single listing. The source step is one
+function type (`FindCompanySources` in
+[`apps/web/src/lib/company-sources.ts`](apps/web/src/lib/company-sources.ts)),
+so more sources can be added without changing the prompt, cache, or display.
 
 **Writing.** One Gemini request (`gemini-3.1-flash-lite`) gets the numbered
 sources, today's date, and a news cutoff two years back, and answers in a JSON
 schema where each sentence lists the source numbers that state it. The app keeps
 only sentences citing at least one given source, drops unknown numbers, caps each
-list, and renumbers the cited sources in reading order; uncited sources are not
-shown. The profile links the Wikidata official website when it cites that source.
+section, and renumbers the cited sources in reading order.
 
 **When.** The first open of the Company tab for an employer generates its profile
-(typically a few seconds) while a loading state shows; the Role tab stays usable.
-The profile is saved in `company_profiles`, keyed by the normalized employer name
-(case, accents, punctuation, `&` versus `and`, a leading "The", and trailing legal
-suffixes such as Inc, LLC, or PBC are ignored), with the model and a
+(typically a few seconds) under a loading state; the Role tab stays usable. The
+profile is saved in `company_profiles`, keyed by the normalized employer name
+(case, accents, punctuation, `&` versus `and`, a leading "The", and trailing
+legal suffixes such as Inc, LLC, or PBC are ignored), with the model and a
 `generated_at` timestamp. Every later open, from any job with the same key, reads
-it with no AI call. Profiles are never refreshed or expired yet. Within one server
-instance, simultaneous opens of one employer share a single generation, and the
-first save wins.
+it with no AI call. Profiles are never refreshed or expired yet; if two opens
+generate at once, the first save wins.
 
-A failure (Wikipedia or Wikidata unreachable, a Gemini HTTP error such as 429 or
-503, a timeout, an unreadable answer, or a missing `GEMINI_API_KEY`) saves
-nothing and shows the reason with a **Try again** button. When no sources are
-found, an empty profile is saved without asking Gemini, and the tab says no public
-profile was found. A job with no employer shows "No employer listed" and never
-generates. Failures log one `[company-profile] failed` line with the employer key,
-step, and error, never source text or secrets.
-
-An uncached employer requires up to seven Wikimedia API requests, which identify
-the app in their `User-Agent` as Wikimedia asks. When sources are found, generation
-also costs one Gemini request against the free tier's daily limit shared with
-tagging; a cached profile requires neither lookup nor generation.
+A Gemini failure (an HTTP error such as 429 or 503, a timeout, or an unreadable
+answer) or a missing `GEMINI_API_KEY` saves nothing and shows the reason with a
+**Try again** button; it logs one `[company-profile] failed` line with the
+employer key and error, never source text or secrets. When the listings have
+nothing citable, the tab says there is no company summary, asks Gemini nothing,
+and saves nothing. A job with no employer shows "No employer listed".
 
 ## Login
 

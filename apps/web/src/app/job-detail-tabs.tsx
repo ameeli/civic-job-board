@@ -9,11 +9,11 @@ type JobDetailTab = "role" | "company";
 const TABS: [JobDetailTab, string][] = [["role", "Role"], ["company", "Company"]];
 
 /**
- * The detail sheet's tabs. The Company tab loads its profile the first time it opens and keeps it while the
- * reader switches back and forth; the Role tab never waits for it.
+ * The detail sheet's tabs, with the Role tab's content as children. The Company tab loads its profile the
+ * first time it opens and keeps it while the reader switches back and forth; the Role tab never waits for it.
  */
-export function JobDetailTabs({ jobId, company, rolePanel }: {
-  jobId: string; company: CompanyIdentity | null; rolePanel: ReactNode;
+export function JobDetailTabs({ jobId, company, children }: {
+  jobId: string; company: CompanyIdentity | null; children: ReactNode;
 }) {
   const [tab, setTab] = useState<JobDetailTab>("role");
   const [companyOpened, setCompanyOpened] = useState(false);
@@ -56,7 +56,7 @@ export function JobDetailTabs({ jobId, company, rolePanel }: {
         ))}
       </div>
       <div role="tabpanel" id="panel-role" aria-labelledby="tab-role" hidden={tab !== "role"} className={styles.panel}>
-        {rolePanel}
+        {children}
       </div>
       <div role="tabpanel" id="panel-company" aria-labelledby="tab-company" hidden={tab !== "company"} className={styles.panel}>
         {companyOpened && <CompanyTab jobId={jobId} company={company} />}

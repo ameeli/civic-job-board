@@ -3,7 +3,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CompanyProfileResult } from "@/lib/company-profile";
 import { loadCompanyProfileAction } from "./actions";
-import { CompanyError, CompanyLoading, CompanyNoEmployer, CompanyProfileView, type CompanyIdentity } from "./company-profile-view";
+import {
+  CompanyError,
+  CompanyLoading,
+  CompanyNoEmployer,
+  CompanyNoSummary,
+  CompanyProfileView,
+  type CompanyIdentity,
+} from "./company-profile-view";
 
 type CompanyTabState = { status: "loading" } | CompanyProfileResult;
 
@@ -17,6 +24,8 @@ export function CompanyTabContent({ company, state, onRetry }: {
       return <CompanyLoading company={company} />;
     case "ready":
       return <CompanyProfileView company={company} profile={state.profile} generatedAt={state.generatedAt} />;
+    case "no-sources":
+      return <CompanyNoSummary company={company} />;
     case "not-found":
       return <CompanyError company={company} message="This job no longer exists." onRetry={onRetry} />;
     case "error":
@@ -36,7 +45,7 @@ export function CompanyTab({ jobId, company }: { jobId: string; company: Company
     try {
       setState(await loadCompanyProfileAction(jobId));
     } catch {
-      setState({ status: "error", message: "The app couldn't be reached. Check your connection." });
+      setState({ status: "error", message: "The profile couldn't be loaded. Check your connection and try again." });
     }
   }, [jobId]);
 

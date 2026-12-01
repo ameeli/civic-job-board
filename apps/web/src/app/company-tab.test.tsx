@@ -1,4 +1,4 @@
-import { emptyCompanyProfile, type CompanyProfile } from "@civic-job-board/core/company-profile";
+import type { CompanyProfile } from "@civic-job-board/core/company-profile";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { CompanyTabContent } from "./company-tab";
@@ -19,17 +19,13 @@ const profile: CompanyProfile = {
     sizeAndFunding: [],
     recentNews: [{ text: "In March 2026 it launched a new tax tool.", sources: [3] }],
   },
-  take: {
-    great: [{ text: "Mission-driven public-interest work.", sources: [1] }],
-    knowBefore: [],
-  },
   sources: [
-    { url: "https://en.wikipedia.org/wiki/Code_for_America", title: "Code for America", publisher: "Wikipedia" },
-    { url: "https://www.wikidata.org/wiki/Q5140068", title: "Code for America facts", publisher: "Wikidata" },
     { url: "https://tjfg.example/1", title: "Senior Engineer, job listing", publisher: "Tech Jobs for Gov" },
+    { url: "https://ctfg.example/2", title: "Designer, job listing", publisher: "Civic Tech Field Guide" },
+    { url: "https://dt.example/3", title: "Analyst, job listing", publisher: "Diversify Tech" },
   ],
-  website: "https://www.codeforamerica.org/",
 };
+const empty: CompanyProfile = { sections: { whatTheyDo: [], mission: [], sizeAndFunding: [], recentNews: [] }, sources: [] };
 
 const render = (state: Parameters<typeof CompanyTabContent>[0]["state"], identity: typeof company | null = company) =>
   renderToStaticMarkup(<CompanyTabContent company={identity} state={state} onRetry={() => {}} />);
@@ -42,47 +38,46 @@ const citations = (html: string) =>
 describe("a ready profile", () => {
   const html = render({ status: "ready", profile, generatedAt });
 
-  it("links every cited number to its real source, after its sentence", () => {
+  it("links every cited number to its source, after its sentence", () => {
     expect(citations(html)).toEqual([
-      "1 -> https://en.wikipedia.org/wiki/Code_for_America",
-      "2 -> https://www.wikidata.org/wiki/Q5140068",
-      "2 -> https://www.wikidata.org/wiki/Q5140068",
-      "1 -> https://en.wikipedia.org/wiki/Code_for_America",
-      "3 -> https://tjfg.example/1",
-      "1 -> https://en.wikipedia.org/wiki/Code_for_America",
+      "1 -> https://tjfg.example/1",
+      "2 -> https://ctfg.example/2",
+      "2 -> https://ctfg.example/2",
+      "1 -> https://tjfg.example/1",
+      "3 -> https://dt.example/3",
     ]);
     expect(html).toMatch(/safety-net <span[^>]*>programs\.<a[^>]*>1<\/a><a[^>]*>2<\/a><\/span>/);
     expect(html).toContain('target="_blank" rel="noreferrer"');
   });
 
-  it("shows the summary line, the sections, an empty state for a section with nothing sourced, and the take", () => {
+  it("shows the summary line, every section, and an empty state for a section with nothing sourced", () => {
     expect(html).toContain("AI company summary");
     expect(html).toContain("3 sources cited");
-    for (const heading of ["What they do", "Mission", "Size &amp; funding", "Recent news", "Our take", "Why it could be great", "Know before you apply", "Sources"]) {
+    for (const heading of ["What they do", "Mission", "Size &amp; funding", "Recent news", "Sources"]) {
       expect(html).toContain(heading);
     }
-    // Size & funding and "Know before you apply" have no cited claims.
-    expect(html.match(/Nothing about this in the sources\./g)).toHaveLength(2);
+    expect(html.match(/Nothing about this in the sources\./g)).toHaveLength(1);
   });
 
-  it("lists the cited sources in citation order with their publisher and site, and links the website", () => {
+  it("lists the cited sources in citation order with their publisher", () => {
     const sourceList = html.slice(html.indexOf('id="company-sources"'));
     expect([...sourceList.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)<\/a><span[^>]*>([^<]+)<\/span>/g)].map(([, url, title, meta]) => [url, title, meta]))
       .toEqual([
-        ["https://en.wikipedia.org/wiki/Code_for_America", "Code for America", "Wikipedia · en.wikipedia.org"],
-        ["https://www.wikidata.org/wiki/Q5140068", "Code for America facts", "Wikidata · wikidata.org"],
-        ["https://tjfg.example/1", "Senior Engineer, job listing", "Tech Jobs for Gov · tjfg.example"],
+        ["https://tjfg.example/1", "Senior Engineer, job listing", "Tech Jobs for Gov"],
+        ["https://ctfg.example/2", "Designer, job listing", "Civic Tech Field Guide"],
+        ["https://dt.example/3", "Analyst, job listing", "Diversify Tech"],
       ]);
-    expect(html).toMatch(/<a[^>]*href="https:\/\/www\.codeforamerica\.org\/"[^>]*>.*codeforamerica\.org<\/a>/);
     expect(html).toContain(`<time dateTime="${generatedAt}">`);
   });
 });
 
-it("says plainly when no public profile was found, with no AI summary or sources", () => {
-  const html = render({ status: "ready", profile: emptyCompanyProfile(), generatedAt });
-  expect(html).toContain("No public profile found");
-  expect(html).not.toContain("AI company summary");
-  expect(citations(html)).toEqual([]);
+it("says plainly that there is no summary when nothing was citable, with no AI summary or sources", () => {
+  for (const html of [render({ status: "no-sources" }), render({ status: "ready", profile: empty, generatedAt })]) {
+    expect(html).toContain("No company summary");
+    expect(html).toContain("Code for America");
+    expect(html).not.toContain("AI company summary");
+    expect(citations(html)).toEqual([]);
+  }
 });
 
 it("shows the loading state while the profile is generated", () => {

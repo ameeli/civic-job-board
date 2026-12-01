@@ -1,11 +1,9 @@
 import {
   isEmptyCompanyProfile,
   PROFILE_SECTIONS,
-  TAKE_LISTS,
   type CitedClaim,
   type CompanyProfile,
   type ProfileSection,
-  type TakeList,
 } from "@civic-job-board/core/company-profile";
 import { Fragment } from "react";
 import styles from "./company-tab.module.css";
@@ -18,15 +16,6 @@ export interface CompanyIdentity {
 
 type Sources = CompanyProfile["sources"];
 
-/** "codeforamerica.org" from "https://www.codeforamerica.org/about". */
-function siteName(url: string): string {
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return url;
-  }
-}
-
 const generatedDateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
 
 function SparkleIcon() {
@@ -38,79 +27,43 @@ function SparkleIcon() {
   );
 }
 
-function GlobeIcon() {
-  return (
-    <svg className={styles.icon} viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.3">
-      <circle cx="8" cy="8" r="6.5" />
-      <path d="M1.5 8h13M8 1.5c1.8 1.8 2.6 4 2.6 6.5S9.8 12.7 8 14.5C6.2 12.7 5.4 10.5 5.4 8S6.2 3.3 8 1.5z" />
-    </svg>
-  );
-}
-
-function Identity({ company, website }: { company: CompanyIdentity; website?: string | null }) {
+function Identity({ company }: { company: CompanyIdentity }) {
   return (
     <header className={styles.identity}>
       <span className={`employer-badge ${styles.badge}`} aria-hidden="true">{company.initials}</span>
-      <div className={styles.identityText}>
-        <h3 className={styles.name}>{company.name}</h3>
-        {website && (
-          <a className={styles.website} href={website} target="_blank" rel="noreferrer">
-            <GlobeIcon />
-            {siteName(website)}
-          </a>
-        )}
-      </div>
+      <h3 className={styles.name}>{company.name}</h3>
     </header>
   );
 }
 
-/** The numbered source links after a claim; each opens its source page. */
-function Citations({ numbers, sources }: { numbers: number[]; sources: Sources }) {
-  return (
-    <>
-      {numbers.map(number => {
-        const source = sources[number - 1]!;
-        return (
-          <a
-            key={number}
-            className={styles.citation}
-            href={source.url}
-            target="_blank"
-            rel="noreferrer"
-            title={`${source.title} (${source.publisher})`}
-            aria-label={`Source ${number}: ${source.title}`}
-          >
-            {number}
-          </a>
-        );
-      })}
-    </>
-  );
-}
-
+/** A claim's sentence and its numbered source links; the last word and the links wrap as one. */
 function Claim({ claim, sources }: { claim: CitedClaim; sources: Sources }) {
-  // The last word and the citations wrap as one, so a citation never starts a line on its own.
   const split = claim.text.lastIndexOf(" ") + 1;
   return (
     <>
       {claim.text.slice(0, split)}
       <span className={styles.claimEnd}>
         {claim.text.slice(split)}
-        <Citations numbers={claim.sources} sources={sources} />
+        {claim.sources.map(number => {
+          const source = sources[number - 1]!;
+          return (
+            <a
+              key={number}
+              className={styles.citation}
+              href={source.url}
+              target="_blank"
+              rel="noreferrer"
+              title={`${source.title} (${source.publisher})`}
+              aria-label={`Source ${number}: ${source.title}`}
+            >
+              {number}
+            </a>
+          );
+        })}
       </span>
     </>
   );
 }
-
-function ClaimList({ claims, sources, className }: { claims: CitedClaim[]; sources: Sources; className?: string }) {
-  return (
-    <ul className={className ?? styles.claimList}>
-      {claims.map((claim, index) => <li key={index}><Claim claim={claim} sources={sources} /></li>)}
-    </ul>
-  );
-}
-
-const NOT_IN_SOURCES = "Nothing about this in the sources.";
 
 function Section({ section, claims, sources }: { section: ProfileSection; claims: CitedClaim[]; sources: Sources }) {
   const headingId = `company-${section}`;
@@ -118,9 +71,11 @@ function Section({ section, claims, sources }: { section: ProfileSection; claims
     <section className={styles.section} aria-labelledby={headingId}>
       <h4 id={headingId} className={styles.label}>{PROFILE_SECTIONS[section]}</h4>
       {claims.length === 0 ? (
-        <p className={styles.none}>{NOT_IN_SOURCES}</p>
+        <p className={styles.none}>Nothing about this in the sources.</p>
       ) : section === "recentNews" ? (
-        <ClaimList claims={claims} sources={sources} />
+        <ul className={styles.claimList}>
+          {claims.map((claim, index) => <li key={index}><Claim claim={claim} sources={sources} /></li>)}
+        </ul>
       ) : (
         <p className={styles.prose}>
           {claims.map((claim, index) => (
@@ -128,24 +83,6 @@ function Section({ section, claims, sources }: { section: ProfileSection; claims
           ))}
         </p>
       )}
-    </section>
-  );
-}
-
-function OurTake({ take, sources }: { take: CompanyProfile["take"]; sources: Sources }) {
-  return (
-    <section className={styles.take} aria-labelledby="company-take">
-      <h4 id="company-take" className={styles.takeTitle}><SparkleIcon />Our take</h4>
-      <div className={styles.takeColumns}>
-        {(Object.keys(TAKE_LISTS) as TakeList[]).map(list => (
-          <div key={list} className={styles.takeColumn}>
-            <h5 className={`${styles.takeLabel} ${list === "great" ? styles.takeGreat : styles.takeKnow}`}>{TAKE_LISTS[list]}</h5>
-            {take[list].length === 0
-              ? <p className={styles.none}>{NOT_IN_SOURCES}</p>
-              : <ClaimList claims={take[list]} sources={sources} className={styles.takeList} />}
-          </div>
-        ))}
-      </div>
     </section>
   );
 }
@@ -160,7 +97,7 @@ function SourceList({ sources }: { sources: Sources }) {
             <span className={styles.sourceNumber} aria-hidden="true">{index + 1}</span>
             <span className={styles.sourceText}>
               <a href={source.url} target="_blank" rel="noreferrer">{source.title}</a>
-              <span className={styles.sourceMeta}>{source.publisher} · {siteName(source.url)}</span>
+              <span className={styles.sourceMeta}>{source.publisher}</span>
             </span>
           </li>
         ))}
@@ -169,39 +106,46 @@ function SourceList({ sources }: { sources: Sources }) {
   );
 }
 
-function Generated({ generatedAt }: { generatedAt: string }) {
+function Notice({ title, children }: { title: string; children: string }) {
   return (
-    <p className={styles.generated}>
-      Generated <time dateTime={generatedAt}>{generatedDateFormat.format(new Date(generatedAt))}</time> by Gemini
-      from public sources. AI summaries can be wrong, so check the sources before relying on them.
-    </p>
+    <div className={styles.notice}>
+      <p className={styles.noticeTitle}>{title}</p>
+      <p className={styles.muted}>{children}</p>
+    </div>
   );
 }
 
-/** A generated company profile: cited sections, the opinionated take, and the cited sources. */
+/** Shown when the employer's job listings have nothing to cite, instead of an uncited summary. */
+export function CompanyNoSummary({ company }: { company: CompanyIdentity }) {
+  return (
+    <div className={styles.company}>
+      <Identity company={company} />
+      <Notice title="No company summary">
+        Its job listings here say nothing citable about the company, so there is no summary rather than an uncited one.
+      </Notice>
+    </div>
+  );
+}
+
+/** Shown for a job whose listing names no employer. */
+export function CompanyNoEmployer() {
+  return (
+    <Notice title="No employer listed">
+      This listing doesn&apos;t name its employer, so there is no company to look up.
+    </Notice>
+  );
+}
+
+/** A generated company profile: cited sections and the cited sources. */
 export function CompanyProfileView({ company, profile, generatedAt }: {
   company: CompanyIdentity; profile: CompanyProfile; generatedAt: string;
 }) {
-  if (isEmptyCompanyProfile(profile)) {
-    return (
-      <div className={styles.company}>
-        <Identity company={company} />
-        <div className={styles.notice}>
-          <p className={styles.noticeTitle}>No public profile found</p>
-          <p className={styles.muted}>
-            The job listings, Wikipedia, and Wikidata had nothing citable about {company.name}, so there is no
-            summary rather than an uncited one.
-          </p>
-        </div>
-        <Generated generatedAt={generatedAt} />
-      </div>
-    );
-  }
+  if (isEmptyCompanyProfile(profile)) return <CompanyNoSummary company={company} />;
 
   const count = profile.sources.length;
   return (
     <div className={styles.company}>
-      <Identity company={company} website={profile.website} />
+      <Identity company={company} />
       <p className={styles.aiLine}>
         <span className={styles.aiLabel}><SparkleIcon />AI company summary</span>
         <span className={styles.muted}> · Gemini · {count} {count === 1 ? "source" : "sources"} cited</span>
@@ -209,14 +153,16 @@ export function CompanyProfileView({ company, profile, generatedAt }: {
       {(Object.keys(PROFILE_SECTIONS) as ProfileSection[]).map(section => (
         <Section key={section} section={section} claims={profile.sections[section]} sources={profile.sources} />
       ))}
-      <OurTake take={profile.take} sources={profile.sources} />
       <SourceList sources={profile.sources} />
-      <Generated generatedAt={generatedAt} />
+      <p className={styles.generated}>
+        Generated <time dateTime={generatedAt}>{generatedDateFormat.format(new Date(generatedAt))}</time> by Gemini
+        from this employer&apos;s job listings. AI summaries can be wrong, so check the sources before relying on them.
+      </p>
     </div>
   );
 }
 
-/** Shown while the profile is being looked up or written. */
+/** Shown while the profile is being written. */
 export function CompanyLoading({ company }: { company: CompanyIdentity }) {
   return (
     <div className={styles.company} aria-busy="true">
@@ -224,13 +170,9 @@ export function CompanyLoading({ company }: { company: CompanyIdentity }) {
       <div role="status" className={styles.loadingText}>
         <p className={styles.aiLabel}><SparkleIcon />Researching {company.name}…</p>
         <p className={styles.muted}>
-          Reading its job listings, Wikipedia, and Wikidata, then writing a cited summary. The first look can
-          take up to half a minute; after that it opens instantly.
+          Reading its job listings and writing a cited summary. The first look can take a few seconds; after that
+          it opens instantly.
         </p>
-      </div>
-      <div className={styles.skeleton} aria-hidden="true">
-        {[92, 100, 64, 0, 88, 72].map((width, index) =>
-          width ? <span key={index} style={{ width: `${width}%` }} /> : <span key={index} className={styles.skeletonGap} />)}
       </div>
     </div>
   );
@@ -246,16 +188,6 @@ export function CompanyError({ company, message, onRetry }: { company: CompanyId
         <p>{message}</p>
       </div>
       <button type="button" className={`button button-quiet ${styles.retry}`} onClick={onRetry}>Try again</button>
-    </div>
-  );
-}
-
-/** Shown for a job whose listing names no employer. */
-export function CompanyNoEmployer() {
-  return (
-    <div className={styles.notice}>
-      <p className={styles.noticeTitle}>No employer listed</p>
-      <p className={styles.muted}>This listing doesn&apos;t name its employer, so there is no company to look up.</p>
     </div>
   );
 }

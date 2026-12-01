@@ -72,9 +72,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           </p>
         )}
       </main>
-      {openJob !== undefined && (
-        <JobDetailSheet job={openJob} openerId={`job-${openJobId}`} />
-      )}
+      {openJob !== undefined && <JobDetailSheet job={openJob} openerId={`job-${openJobId}`} />}
     </>
   );
 }

@@ -3,7 +3,6 @@ import {
   buildCompanyProfileRequest,
   employerKey,
   isEmptyCompanyProfile,
-  emptyCompanyProfile,
   readCompanyProfileAnswer,
   type CompanySource,
 } from "./company-profile";
@@ -27,56 +26,51 @@ describe("employerKey", () => {
 });
 
 const sources: CompanySource[] = [
-  { url: "https://en.wikipedia.org/wiki/Code_for_America", title: "Code for America", publisher: "Wikipedia", text: "Code for America is a nonprofit." },
-  { url: "https://www.wikidata.org/wiki/Q5140200", title: "Code for America (Wikidata)", publisher: "Wikidata", text: "Employees: 200", website: "https://codeforamerica.org" },
-  { url: "https://jobs.example/1", title: "Engineer, job listing", publisher: "Tech Jobs for Gov", text: "Build benefits tools." },
+  { url: "https://tjfg.example/1", title: "Engineer, job listing", publisher: "Tech Jobs for Gov", text: "Nava builds benefits tools." },
+  { url: "https://ctfg.example/2", title: "Designer, job listing", publisher: "Civic Tech Field Guide", text: "Nava has 600 staff." },
+  { url: "https://dt.example/3", title: "Analyst, job listing", publisher: "Diversify Tech", text: "Nava serves states." },
 ];
 
 const answer = (profile: unknown) => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(profile) }] } }] });
 
 describe("buildCompanyProfileRequest", () => {
-  it("numbers the sources and asks for every list as JSON", () => {
-    const request = buildCompanyProfileRequest("Code for America", sources, new Date("2026-11-30T20:00:00Z"));
+  it("numbers the sources, dates the request, and asks for every section as JSON", () => {
+    const request = buildCompanyProfileRequest("Nava PBC", sources, new Date("2026-11-30T20:00:00Z"));
     const prompt = request.contents[0]!.parts[0]!.text;
-    expect(prompt).toMatch(/^Today: 2026-11-30\nNews cutoff date: 2024-11-30\nEmployer: Code for America\n/);
-    expect(prompt).toContain("[1] Code for America (Wikipedia) https://en.wikipedia.org/wiki/Code_for_America\nCode for America is a nonprofit.");
-    expect(prompt).toContain("[3] Engineer, job listing (Tech Jobs for Gov) https://jobs.example/1");
-    expect(request.generationConfig.responseJsonSchema.required)
-      .toEqual(["whatTheyDo", "mission", "sizeAndFunding", "recentNews", "great", "knowBefore"]);
+    expect(prompt).toMatch(/^Today: 2026-11-30\nNews cutoff date: 2024-11-30\nEmployer: Nava PBC\n/);
+    expect(prompt).toContain("[1] Engineer, job listing (Tech Jobs for Gov) https://tjfg.example/1\nNava builds benefits tools.");
+    expect(prompt).toContain("[3] Analyst, job listing (Diversify Tech) https://dt.example/3");
+    expect(request.generationConfig.responseJsonSchema.required).toEqual(["whatTheyDo", "mission", "sizeAndFunding", "recentNews"]);
   });
 
   it("caps each source's text", () => {
     const long = [{ ...sources[0]!, text: "x".repeat(10_000) }];
-    const prompt = buildCompanyProfileRequest("Code for America", long, new Date()).contents[0]!.parts[0]!.text;
-    expect(prompt.match(/x+/)![0]).toHaveLength(4_000);
+    const prompt = buildCompanyProfileRequest("Nava PBC", long, new Date()).contents[0]!.parts[0]!.text;
+    expect(prompt.match(/x{100,}/)![0]).toHaveLength(4_000);
   });
 });
 
 describe("readCompanyProfileAnswer", () => {
   it("keeps only cited sources, renumbered by first citation down the page", () => {
     const profile = readCompanyProfileAnswer(answer({
-      whatTheyDo: [{ text: "Builds government services. [3]", sources: [3, 1] }],
+      whatTheyDo: [{ text: "Nava builds benefits tools for states. [3]", sources: [3, 1] }],
       mission: [],
-      sizeAndFunding: [{ text: "It has about 200 staff.", sources: [2] }],
+      sizeAndFunding: [{ text: "It has about 600 staff.", sources: [2] }],
       recentNews: [],
-      great: [{ text: "Mission-driven work.", sources: [1] }],
-      knowBefore: [],
     }), sources);
 
     expect(profile).toEqual({
       sections: {
-        whatTheyDo: [{ text: "Builds government services.", sources: [1, 2] }],
+        whatTheyDo: [{ text: "Nava builds benefits tools for states.", sources: [1, 2] }],
         mission: [],
-        sizeAndFunding: [{ text: "It has about 200 staff.", sources: [3] }],
+        sizeAndFunding: [{ text: "It has about 600 staff.", sources: [3] }],
         recentNews: [],
       },
-      take: { great: [{ text: "Mission-driven work.", sources: [2] }], knowBefore: [] },
       sources: [
-        { url: "https://jobs.example/1", title: "Engineer, job listing", publisher: "Tech Jobs for Gov" },
-        { url: "https://en.wikipedia.org/wiki/Code_for_America", title: "Code for America", publisher: "Wikipedia" },
-        { url: "https://www.wikidata.org/wiki/Q5140200", title: "Code for America (Wikidata)", publisher: "Wikidata" },
+        { url: "https://dt.example/3", title: "Analyst, job listing", publisher: "Diversify Tech" },
+        { url: "https://tjfg.example/1", title: "Engineer, job listing", publisher: "Tech Jobs for Gov" },
+        { url: "https://ctfg.example/2", title: "Designer, job listing", publisher: "Civic Tech Field Guide" },
       ],
-      website: "https://codeforamerica.org",
     });
   });
 
@@ -97,17 +91,16 @@ describe("readCompanyProfileAnswer", () => {
     expect(profile.sections.whatTheyDo).toEqual([{ text: "Kept.", sources: [1] }]);
     expect(profile.sections.mission).toEqual([]);
     expect(profile.sources).toHaveLength(1);
-    expect(profile.website).toBeNull();
   });
 
-  it("caps each list's length", () => {
+  it("caps each section's length", () => {
     const many = Array.from({ length: 6 }, (_, i) => ({ text: `News ${i}.`, sources: [1] }));
     expect(readCompanyProfileAnswer(answer({ recentNews: many }), sources)!.sections.recentNews).toHaveLength(3);
   });
 
   it("reads an answer with nothing cited as an empty profile", () => {
     const profile = readCompanyProfileAnswer(answer({ whatTheyDo: [{ text: "Uncited.", sources: [] }] }), sources)!;
-    expect(profile).toEqual(emptyCompanyProfile());
+    expect(profile.sources).toEqual([]);
     expect(isEmptyCompanyProfile(profile)).toBe(true);
   });
 

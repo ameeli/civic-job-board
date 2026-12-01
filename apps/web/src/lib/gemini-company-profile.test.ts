@@ -3,7 +3,7 @@ import { requestGeminiCompanyProfile } from "./gemini-company-profile";
 
 afterEach(() => vi.unstubAllGlobals());
 
-const sources = [{ url: "https://en.wikipedia.org/wiki/Nava", title: "Nava", publisher: "Wikipedia", text: "Nava builds services." }];
+const sources = [{ url: "https://tjfg.example/1", title: "Engineer, job listing", publisher: "Tech Jobs for Gov", text: "Nava builds services." }];
 const answer = (profile: unknown) => Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(profile) }] } }] });
 
 it("posts the numbered sources to the model with the API key and reads the cited profile", async () => {
@@ -17,7 +17,7 @@ it("posts the numbered sources to the model with the API key and reads the cited
   const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
   expect(url).toBe("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent");
   expect(init).toMatchObject({ method: "POST", headers: { "x-goog-api-key": "test-key" } });
-  expect(JSON.parse(String(init.body)).contents[0].parts[0].text).toContain("[1] Nava (Wikipedia)");
+  expect(JSON.parse(String(init.body)).contents[0].parts[0].text).toContain("[1] Engineer, job listing (Tech Jobs for Gov)");
 });
 
 it("tells an unreadable answer from a failed request", async () => {

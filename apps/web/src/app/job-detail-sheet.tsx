@@ -59,46 +59,43 @@ function JobDetail({ job }: { job: Job }) {
       <JobDetailTabs
         jobId={job.id}
         company={job.employerName ? { name: job.employerName, initials: employerInitials(job.employerName) } : null}
-        rolePanel={
-          <div className={styles.role}>
-            {job.summary && <p className={styles.summary}>{job.summary}</p>}
-            <dl className={styles.facts}>
-              {tags && (
-                <>
-                  <dt>Roles</dt>
-                  <dd>{tags.roles.join(", ")}</dd>
-                  <dt>Sectors</dt>
-                  <dd>{tags.sectors.join(", ")}</dd>
-                  <dt>Seniority</dt>
-                  <dd>{tags.seniority}</dd>
-                </>
-              )}
-              <dt>Sources</dt>
-              <dd>
-                {job.listings.map((listing, index) => (
-                  <span key={listing.source}>
-                    {index > 0 && ", "}
-                    <a href={listing.sourceUrl} target="_blank" rel="noreferrer">{sourceName(listing.source)}</a>
-                  </span>
-                ))}
-              </dd>
-              {job.postedAt && (
-                <>
-                  <dt>Posted</dt>
-                  <dd>{formatPostedDate(job.postedAt)}</dd>
-                </>
-              )}
-            </dl>
-            {job.description && (
-              <details className={styles.description}>
-                <summary>Full description</summary>
-                {/* Stored descriptions are plain text; React escapes it and CSS keeps its line breaks. */}
-                <p>{job.description}</p>
-              </details>
-            )}
-          </div>
-        }
-      />
+      >
+        {job.summary && <p className={styles.summary}>{job.summary}</p>}
+        <dl className={styles.facts}>
+          {tags && (
+            <>
+              <dt>Roles</dt>
+              <dd>{tags.roles.join(", ")}</dd>
+              <dt>Sectors</dt>
+              <dd>{tags.sectors.join(", ")}</dd>
+              <dt>Seniority</dt>
+              <dd>{tags.seniority}</dd>
+            </>
+          )}
+          <dt>Sources</dt>
+          <dd>
+            {job.listings.map((listing, index) => (
+              <span key={listing.source}>
+                {index > 0 && ", "}
+                <a href={listing.sourceUrl} target="_blank" rel="noreferrer">{sourceName(listing.source)}</a>
+              </span>
+            ))}
+          </dd>
+          {job.postedAt && (
+            <>
+              <dt>Posted</dt>
+              <dd>{formatPostedDate(job.postedAt)}</dd>
+            </>
+          )}
+        </dl>
+        {job.description && (
+          <details className={styles.description}>
+            <summary>Full description</summary>
+            {/* Stored descriptions are plain text; React escapes it and CSS keeps its line breaks. */}
+            <p>{job.description}</p>
+          </details>
+        )}
+      </JobDetailTabs>
     </>
   );
 }

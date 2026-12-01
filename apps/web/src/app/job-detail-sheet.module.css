@@ -40,11 +40,6 @@
   margin-top: 12px;
 }
 
-.role {
-  display: grid;
-  gap: 20px;
-}
-
 .summary {
   font-family: var(--font-heading);
   font-size: 1.1875rem;

@@ -1,5 +1,5 @@
 {
-  "id": "4d891a66-a842-41c6-b6c6-473b9f1ba260",
+  "id": "7cab83e1-7c56-4531-a483-b0be23ad2939",
   "prevId": "eb751cd5-4adc-4045-a9b0-e6b43e667787",
   "version": "7",
   "dialect": "postgresql",
@@ -308,6 +308,18 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "text_source": {
+          "name": "text_source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "text_source_job_id": {
+          "name": "text_source_job_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "apply_url": {
           "name": "apply_url",

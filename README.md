@@ -145,7 +145,7 @@ commit real values. Every `.env*` file except `.env.example` is gitignored.
 | `BETTER_AUTH_SECRET` | Sign-in | Random string of at least 32 characters (`openssl rand -base64 32`) that signs session cookies. |
 | `BETTER_AUTH_URL` | Sign-in | The app's own address without a trailing slash, such as `http://localhost:3000` or `https://civic-job-board.vercel.app`. Google's redirect URI is this plus `/api/auth/callback/google`. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Sign-in | The Google OAuth client; see [`docs/deploy.md`](docs/deploy.md#step-4-create-the-google-oauth-client). |
-| `GEMINI_API_KEY` | Daily check, Company tab | Google Gemini API key (free tier) for tagging jobs and writing company profiles. When it is unset, tagging is skipped and recorded while fetching still works, and the Company tab shows an error for employers with no saved profile. |
+| `GEMINI_API_KEY` | Daily check, Company tab | Google Gemini API key (free tier) for tagging jobs and writing company profiles. When it is unset, tagging is skipped and recorded while fetching still works; see [Company tab](#company-tab) for profile behavior. |
 
 In production, set them in the Vercel project's environment variables
 ([`docs/deploy.md`](docs/deploy.md#step-5-set-the-environment-variables-in-vercel)).
@@ -437,10 +437,11 @@ section the sources say nothing about says so instead of guessing.
 **Sources.** For now, only the employer's own job listings saved here: up to
 three of its five newest jobs with exactly that employer name, skipping
 descriptions under 80 characters and repeated listing pages, each cited by the
-page of the listing its text came from. Jobs saved before text provenance was
-recorded are not used as sources until the next daily check re-saves their
-listing; every daily check re-saves every listing still on its board. The source step is one
-function type (`FindCompanySources` in
+page of the listing its text came from, provided that listing still belongs to
+the job. Text left behind by a departed listing is not used. Jobs saved before
+text provenance was recorded are not used as sources until the next daily check
+re-saves their listing; every daily check re-saves every listing still on its
+board. The source step is one function type (`FindCompanySources` in
 [`apps/web/src/lib/company-sources.ts`](apps/web/src/lib/company-sources.ts)),
 so more sources can be added without changing the prompt, cache, or display.
 
@@ -460,11 +461,13 @@ it with no AI call. Profiles are never refreshed or expired yet; if two opens
 generate at once, the first save wins.
 
 A Gemini failure (an HTTP error such as 429 or 503, a timeout, or an unreadable
-answer) or a missing `GEMINI_API_KEY` saves nothing and shows the reason with a
+answer) saves nothing and shows the reason with a
 **Try again** button; it logs one `[company-profile] failed` line with the
 employer key and error, never source text or secrets. When the listings have
 nothing citable, the tab says there is no company summary, asks Gemini nothing,
-and saves nothing. A job with no employer shows "No employer listed".
+and saves nothing. With citable listings but no saved profile, a missing
+`GEMINI_API_KEY` also saves nothing and shows an error with **Try again**.
+A job with no employer shows "No employer listed".
 
 ## Login
 

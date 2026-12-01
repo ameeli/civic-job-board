@@ -106,7 +106,7 @@ const INLINE_CITATIONS = /\s*\[\d+(?:\s*[,–-]\s*\d+)*\]/g;
 
 /**
  * Reads a completed Gemini answer into a profile, or null when the answer is unreadable
- * (malformed, truncated, blocked, or empty). Claims citing no given source are dropped,
+ * (malformed, truncated, or blocked). Claims citing no given source are dropped,
  * so nothing uncited is ever shown; the cited sources are renumbered by first citation.
  */
 export function readCompanyProfileAnswer(response: unknown, sources: CompanySource[]): CompanyProfile | null {

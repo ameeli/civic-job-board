@@ -434,11 +434,11 @@ what they do, mission, size and funding, and recent news, followed by its
 sources. Every sentence carries numbered citations linking to its sources; a
 section the sources say nothing about says so instead of guessing.
 
-**Sources.** For now, only the employer's own job listings saved here: up to
-three of its five newest jobs with exactly that employer name, skipping
-descriptions under 80 characters and repeated listing pages, each cited by the
-page of the listing its text came from, provided that listing still belongs to
-the job. Text left behind by a departed listing is not used. Jobs saved before
+**Sources.** For now, only the employer's own job listings saved here: select
+the five newest jobs with exactly that employer name whose recorded text listing
+still belongs to the job, then use up to three, skipping descriptions under 80
+characters and repeated listing pages. Each cites the page of the listing its
+text came from. Text left behind by a departed listing is not used. Jobs saved before
 text provenance was recorded are not used as sources until the next daily check
 re-saves their listing; every daily check re-saves every listing still on its
 board. The source step is one function type (`FindCompanySources` in

@@ -20,6 +20,7 @@ employer, location, salary, an Apply link (the application link when present,
 otherwise the source listing), and two tabs: Role, with the summary, tags, sources,
 posted date, and an expandable full description, when available; and Company, an
 AI company profile with numbered citations (see [Company tab](#company-tab)).
+The sheet opens on Role; tab selection is local and resets when the sheet reopens.
 Close or a click outside the sheet returns to the list. While it is open, keyboard focus stays in
 the sheet; closing returns focus to the opening title when possible. An unknown
 or malformed job ID shows “Job not found” with the same close control.
@@ -446,7 +447,8 @@ sources say nothing about says so instead of guessing.
 - its English Wikipedia article: the page titled with the employer name (or the
   page it redirects to), else the first of the top three search results whose
   title holds every word of a one- or two-word name, or two thirds of a longer
-  one; disambiguation pages are skipped;
+  one, after normalizing names as for cache keys and excluding common filler
+  words such as "for" and "the"; disambiguation pages are skipped;
 - that article's Wikidata facts: type, founding year, headquarters, employee
   count, US-dollar revenue, and official website. Deprecated statements are
   excluded and preferred statements take precedence; employee count and revenue

@@ -3,8 +3,8 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { EMAIL_NOT_ALLOWED, getAllowedSession } from "@/lib/auth";
 import { signInWithGoogle } from "../actions";
+import { primaryButton } from "../button";
 import { Notice } from "../notice";
-import styles from "./page.module.css";
 
 export const metadata: Metadata = { title: "Sign in · Civic Job Board" };
 
@@ -33,13 +33,13 @@ export default async function SignInPage({
   const message = errorMessage(typeof error === "string" ? error : undefined);
 
   return (
-    <main className={styles.page}>
-      <div className={`${styles.card} surface-card`}>
-        <div className="stack">
-          <h1>Civic Job Board</h1>
-          <p className="muted">
+    <main className="grid min-h-dvh place-items-center px-4 py-8">
+      <div className="grid w-full max-w-100 gap-6 rounded-[14px] border border-line bg-surface px-7 py-8 shadow-card max-sm:px-5 max-sm:py-7">
+        <div className="grid gap-2">
+          <h1 className="text-32">Civic Job Board</h1>
+          <p className="text-ink-muted">
             One inbox for civic tech and{" "}
-            <span className="nowrap">tech-for-good</span> jobs.
+            <span className="whitespace-nowrap">tech-for-good</span> jobs.
           </p>
         </div>
         {message && (
@@ -48,11 +48,11 @@ export default async function SignInPage({
           </Notice>
         )}
         <form action={signInWithGoogle}>
-          <button type="submit" className={`button button-primary ${styles.submit}`}>
+          <button type="submit" className={`${primaryButton} w-full`}>
             Sign in with Google
           </button>
         </form>
-        <p className={`${styles.note} muted`}>Private board: only the owner can sign in.</p>
+        <p className="text-14 text-ink-muted">Private board: only the owner can sign in.</p>
       </div>
     </main>
   );

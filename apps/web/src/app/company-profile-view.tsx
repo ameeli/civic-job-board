@@ -7,13 +7,27 @@ import {
 } from "@civic-job-board/core/company-profile";
 import { Fragment, type ReactNode } from "react";
 import { formatDate } from "@/lib/format";
+import { quietButton } from "./button";
 import { EmployerIdentity } from "./employer-identity";
 import { ExternalLink } from "./external-link";
 import { SparkleIcon } from "./icons";
 import { Notice } from "./notice";
-import styles from "./company-tab.module.css";
 
 type Sources = CompanyProfile["sources"];
+
+// A small numbered box: a citation after a sentence, or a source's number in the list.
+const numberChip = "inline-grid place-items-center rounded-sm bg-chip px-1 leading-none font-semibold text-ink-muted";
+
+/** Marks AI-written text with a sparkle. */
+function AiLabel({ children }: { children: ReactNode }) {
+  // The icon is inline, so it stays on the first line when the label wraps.
+  return <span className="font-semibold text-ai-ink"><SparkleIcon className="mr-1.5 align-[-2px]" />{children}</span>;
+}
+
+/** A section's small uppercase label. */
+function Label({ id, children }: { id: string; children: ReactNode }) {
+  return <h4 id={id} className="text-12 font-semibold tracking-[0.08em] text-ink-muted uppercase">{children}</h4>;
+}
 
 /** A claim's sentence and its numbered source links; the last word and the links wrap as one. */
 function Claim({ claim, sources }: { claim: CitedClaim; sources: Sources }) {
@@ -21,14 +35,14 @@ function Claim({ claim, sources }: { claim: CitedClaim; sources: Sources }) {
   return (
     <>
       {claim.text.slice(0, split)}
-      <span className="nowrap">
+      <span className="whitespace-nowrap">
         {claim.text.slice(split)}
         {claim.sources.map(number => {
           const source = sources[number - 1]!;
           return (
             <ExternalLink
               key={number}
-              className={`${styles.numChip} ${styles.citation}`}
+              className={`${numberChip} ml-0.75 h-4.5 min-w-4.5 align-[2px] text-11 no-underline hover:bg-accent hover:text-accent-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent`}
               href={source.url}
               title={`${source.title} (${source.publisher})`}
               aria-label={`Source ${number}: ${source.title}`}
@@ -45,16 +59,16 @@ function Claim({ claim, sources }: { claim: CitedClaim; sources: Sources }) {
 function Section({ section, claims, sources }: { section: ProfileSection; claims: CitedClaim[]; sources: Sources }) {
   const headingId = `company-${section}`;
   return (
-    <section className="stack" aria-labelledby={headingId}>
-      <h4 id={headingId} className={`${styles.label} muted`}>{PROFILE_SECTIONS[section]}</h4>
+    <section className="grid gap-2" aria-labelledby={headingId}>
+      <Label id={headingId}>{PROFILE_SECTIONS[section]}</Label>
       {claims.length === 0 ? (
-        <p className={`${styles.none} faint`}>Nothing about this in the sources.</p>
+        <p className="text-14 text-ink-faint italic">Nothing about this in the sources.</p>
       ) : section === "recentNews" ? (
-        <ul className={styles.claimList}>
+        <ul className="grid list-disc gap-1.5 pl-5 leading-[1.55] marker:text-ink-faint">
           {claims.map((claim, index) => <li key={index}><Claim claim={claim} sources={sources} /></li>)}
         </ul>
       ) : (
-        <p className={styles.prose}>
+        <p className="leading-[1.6]">
           {claims.map((claim, index) => (
             <Fragment key={index}>{index > 0 && " "}<Claim claim={claim} sources={sources} /></Fragment>
           ))}
@@ -66,15 +80,15 @@ function Section({ section, claims, sources }: { section: ProfileSection; claims
 
 function SourceList({ sources }: { sources: Sources }) {
   return (
-    <section className="stack" aria-labelledby="company-sources">
-      <h4 id="company-sources" className={`${styles.label} muted`}>Sources</h4>
-      <ol className={`${styles.sourceList} list-reset`}>
+    <section className="grid gap-2" aria-labelledby="company-sources">
+      <Label id="company-sources">Sources</Label>
+      <ol className="grid gap-2.5 text-15">
         {sources.map((source, index) => (
-          <li key={index}>
-            <span className={`${styles.numChip} ${styles.sourceNumber}`} aria-hidden="true">{index + 1}</span>
-            <span className={styles.sourceText}>
-              <ExternalLink href={source.url}>{source.title}</ExternalLink>
-              <span className={`${styles.sourceMeta} faint`}>{source.publisher}</span>
+          <li key={index} className="flex items-start gap-2.5">
+            <span className={`${numberChip} h-5 min-w-5 flex-none text-12`} aria-hidden="true">{index + 1}</span>
+            <span className="grid min-w-0">
+              <ExternalLink href={source.url} className="font-[550] no-underline hover:underline">{source.title}</ExternalLink>
+              <span className="text-13 text-ink-faint">{source.publisher}</span>
             </span>
           </li>
         ))}
@@ -86,7 +100,7 @@ function SourceList({ sources }: { sources: Sources }) {
 /** The Company tab's layout: the employer's identity over the given content. */
 function Company({ employerName, busy, children }: { employerName: string; busy?: boolean; children: ReactNode }) {
   return (
-    <div className={styles.company} aria-busy={busy || undefined}>
+    <div className="grid gap-5.5" aria-busy={busy || undefined}>
       <EmployerIdentity name={employerName} size="lg" />
       {children}
     </div>
@@ -98,7 +112,7 @@ export function CompanyNoSummary({ employerName }: { employerName: string }) {
   return (
     <Company employerName={employerName}>
       <Notice tone="empty" title="No company summary">
-        <p className="muted">
+        <p className="text-ink-muted">
           Its job listings here say nothing citable about the company, so there is no summary rather than an uncited one.
         </p>
       </Notice>
@@ -110,7 +124,7 @@ export function CompanyNoSummary({ employerName }: { employerName: string }) {
 export function CompanyNoEmployer() {
   return (
     <Notice tone="empty" title="No employer listed">
-      <p className="muted">This listing doesn&apos;t name its employer, so there is no company to look up.</p>
+      <p className="text-ink-muted">This listing doesn&apos;t name its employer, so there is no company to look up.</p>
     </Notice>
   );
 }
@@ -124,15 +138,15 @@ export function CompanyProfileView({ employerName, profile, generatedAt }: {
   const count = profile.sources.length;
   return (
     <Company employerName={employerName}>
-      <p className={styles.aiLine}>
-        <span className={styles.aiLabel}><SparkleIcon />AI company summary</span>
-        <span className="muted"> · Gemini · {count} {count === 1 ? "source" : "sources"} cited</span>
+      <p className="-mb-2.5 text-13">
+        <AiLabel>AI company summary</AiLabel>
+        <span className="text-ink-muted"> · Gemini · {count} {count === 1 ? "source" : "sources"} cited</span>
       </p>
       {(Object.keys(PROFILE_SECTIONS) as ProfileSection[]).map(section => (
         <Section key={section} section={section} claims={profile.sections[section]} sources={profile.sources} />
       ))}
       <SourceList sources={profile.sources} />
-      <p className={`${styles.generated} divider-top faint`}>
+      <p className="border-t border-line pt-4 text-13 text-ink-faint">
         Generated <time dateTime={generatedAt}>{formatDate(new Date(generatedAt))}</time> by Gemini
         from this employer&apos;s job listings. AI summaries can be wrong, so check the sources before relying on them.
       </p>
@@ -144,9 +158,9 @@ export function CompanyProfileView({ employerName, profile, generatedAt }: {
 export function CompanyLoading({ employerName }: { employerName: string }) {
   return (
     <Company employerName={employerName} busy>
-      <div role="status" className={`${styles.loadingText} stack stack-tight`}>
-        <p className={styles.aiLabel}><SparkleIcon />Researching {employerName}…</p>
-        <p className="muted">
+      <div role="status" className="grid gap-1 text-15">
+        <p><AiLabel>Researching {employerName}…</AiLabel></p>
+        <p className="text-ink-muted">
           Reading its job listings and writing a cited summary. The first look can take a few seconds; after that
           it opens instantly.
         </p>
@@ -162,7 +176,7 @@ export function CompanyError({ employerName, message, onRetry }: { employerName:
       <Notice tone="danger" role="alert" title="Couldn't build the company profile">
         <p>{message}</p>
       </Notice>
-      <button type="button" className={`button button-quiet ${styles.retry}`} onClick={onRetry}>Try again</button>
+      <button type="button" className={`${quietButton} justify-self-start`} onClick={onRetry}>Try again</button>
     </Company>
   );
 }

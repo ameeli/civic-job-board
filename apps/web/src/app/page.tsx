@@ -8,11 +8,11 @@ import { JOB_SOURCES } from "@/lib/daily-check";
 import { formatDate } from "@/lib/format";
 import { sourceName } from "@/lib/job-display";
 import { signOut } from "./actions";
+import { quietButton } from "./button";
 import { JobCard } from "./job-card";
 import { TodayHeading } from "./today-heading";
 import { JobDetailSheet } from "./job-detail-sheet";
 import { Notice } from "./notice";
-import styles from "./page.module.css";
 
 /** The saved jobs; `?job=<id>` also opens that job's detail sheet. */
 export default async function HomePage({ searchParams }: PageProps<"/">) {
@@ -32,23 +32,23 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
 
   return (
     <>
-      <header className={styles.header}>
-        <h1 className={styles.title}>Civic Job Board</h1>
-        <div className={styles.account}>
-          <span className={`${styles.email} muted`}>
+      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-line px-7 py-3 max-sm:px-4">
+        <h1 className="text-25 tracking-[-0.02em]">Civic Job Board</h1>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+          <span className="min-w-0 text-15 text-ink-muted">
             Signed in as {session.user.email}
           </span>
           <form action={signOut}>
-            <button type="submit" className="button button-quiet">
+            <button type="submit" className={quietButton}>
               Sign out
             </button>
           </form>
         </div>
       </header>
-      <main className={styles.inbox}>
+      <main className="mx-auto grid max-w-200 gap-5 px-6 pt-7.5 pb-14 max-sm:px-4">
         <div>
           <TodayHeading />
-          <p className={`${styles.count} muted`}>{jobs.length} {jobs.length === 1 ? "job" : "jobs"}</p>
+          <p className="mt-2 text-14.5 text-ink-muted">{jobs.length} {jobs.length === 1 ? "job" : "jobs"}</p>
         </div>
         {(sourceProblems.failed.length > 0 || sourceProblems.stale.length > 0) && (
           <Notice tone="warn" role="status">
@@ -56,19 +56,19 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
               <div>Last daily check failed or found nothing for: {sourceProblems.failed.map(sourceName).join(", ")}</div>
             )}
             {sourceProblems.stale.map(({ source, lastStartedAt }) => (
-              <div key={source}>{sourceName(source)}: not checked since <span className="nowrap">{formatDate(lastStartedAt, { year: false, timeZone: "UTC" })}</span></div>
+              <div key={source}>{sourceName(source)}: not checked since <span className="whitespace-nowrap">{formatDate(lastStartedAt, { year: false, timeZone: "UTC" })}</span></div>
             ))}
           </Notice>
         )}
         {jobs.length ? (
-          <div className={styles.jobCards}>
+          <div className="grid gap-3">
             {jobs.map(job => <JobCard key={job.id} job={job} />)}
           </div>
         ) : (
-          <p className="muted">No jobs saved yet - run the daily check</p>
+          <p className="text-ink-muted">No jobs saved yet - run the daily check</p>
         )}
         {jobs.some((job) => job.sources.includes(CTFG_SOURCE)) && (
-          <p className={`${styles.credit} muted`}>
+          <p className="text-13 text-ink-muted">
             Jobs from the <a href="https://civictech.guide">Civic Tech Field Guide</a> are shared under{" "}
             <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
           </p>

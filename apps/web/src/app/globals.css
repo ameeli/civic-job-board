@@ -1,212 +1,123 @@
 /*
  * The "Commons" look: warm paper, Fraunces headings, Public Sans text, deep green accent.
- * This file holds only the design tokens, base element styles, and primitives shared across
- * components. Each component's own styles live in a CSS Module next to it.
+ * Components style themselves with Tailwind utilities; this file holds the design tokens
+ * (as Tailwind theme variables), base element styles, and custom shadow utilities.
  */
-:root {
-  color-scheme: light;
-  --paper: #f4efe5;
-  --surface: #fffdf8;
-  --ink: #1d2721;
-  --ink-muted: #4a564e;
-  --ink-faint: #7c847c;
-  --line: #e5ddcd;
-  --line-strong: #d6cbb7;
-  --hover: #efe8db;
-  --accent: #1f6a4e;
-  --accent-hover: #175a41;
-  --accent-ink: #ffffff;
+@import "tailwindcss";
+
+@theme {
+  /* Only the Commons palette, so an off-palette color can't slip in. */
+  --color-*: initial;
+  --color-paper: #f4efe5;
+  --color-surface: #fffdf8;
+  --color-ink: #1d2721;
+  --color-ink-muted: #4a564e;
+  --color-ink-faint: #7c847c;
+  --color-line: #e5ddcd;
+  --color-line-strong: #d6cbb7;
+  --color-hover: #efe8db;
+  --color-accent: #1f6a4e;
+  --color-accent-hover: #175a41;
+  --color-accent-ink: #ffffff;
   /* Marks AI-written content, such as the company summary. */
-  --ai-ink: #6447b8;
-  --chip: #eee7da;
-  --chip-role: #ebe4d4;
-  --chip-role-ink: #51472f;
-  --badge: #ebe4d5;
-  --badge-ink: #574c35;
-  --shadow-color: 60 45 20;
-  --warn-surface: #fbf0da;
-  --warn-line: #ecd3a1;
-  --warn-ink: #92560a;
-  --danger-surface: #f8e6df;
-  --danger-line: #e6c2b5;
-  --danger-ink: #8a2f1b;
+  --color-ai-ink: #6447b8;
+  --color-chip: #eee7da;
+  --color-chip-role: #ebe4d4;
+  --color-chip-role-ink: #51472f;
+  --color-badge: #ebe4d5;
+  --color-badge-ink: #574c35;
+  --color-warn-surface: #fbf0da;
+  --color-warn-line: #ecd3a1;
+  --color-warn-ink: #92560a;
+  --color-danger-surface: #f8e6df;
+  --color-danger-line: #e6c2b5;
+  --color-danger-ink: #8a2f1b;
+
+  --font-sans: var(--font-public-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-heading: var(--font-fraunces), Georgia, "Times New Roman", serif;
-  --font-body: var(--font-public-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Font sizes, named by their pixel size at the default 16px root; line height stays the surrounding one. */
+  --text-*: initial;
+  --text-11: 0.6875rem;
+  --text-12: 0.75rem;
+  --text-12\.5: 0.78125rem;
+  --text-13: 0.8125rem;
+  --text-13\.5: 0.84375rem;
+  --text-14: 0.875rem;
+  --text-14\.5: 0.90625rem;
+  --text-15: 0.9375rem;
+  --text-16: 1rem;
+  --text-18: 1.125rem;
+  --text-19: 1.1875rem;
+  --text-21: 1.3125rem;
+  --text-24: 1.5rem;
+  --text-25: 1.5625rem;
+  --text-26: 1.625rem;
+  --text-28: 1.75rem;
+  --text-32: 2rem;
+  --text-34: 2.125rem;
+
+  /* One breakpoint: `max-sm:` styles phones up to 480px wide. */
+  --breakpoint-*: initial;
+  --breakpoint-sm: 481px;
+
+  --animate-slide-in: slide-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  @keyframes slide-in {
+    from {
+      transform: translateX(48px);
+      opacity: 0;
+    }
+  }
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
-html {
-  -webkit-text-size-adjust: 100%;
-}
-
-body {
-  margin: 0;
-  min-height: 100dvh;
-  background: var(--paper);
-  color: var(--ink);
-  font-family: var(--font-body);
-  font-size: 1rem;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-
-h1,
-h2,
-h3 {
-  margin: 0;
-  font-family: var(--font-heading);
-  font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.01em;
-  text-wrap: balance;
-}
-
-p {
-  margin: 0;
-  text-wrap: pretty;
-}
-
-a {
-  color: var(--accent);
-}
-
-.button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  padding: 10px 20px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  font: inherit;
-  font-weight: 600;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background-color 120ms ease;
-}
-
-.button:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.button-primary {
-  background: var(--accent);
-  color: var(--accent-ink);
-}
-
-.button-primary:hover {
-  background: var(--accent-hover);
-}
-
-.button-quiet {
-  background: transparent;
-  border-color: var(--line);
-  color: var(--ink);
-}
-
-.button-quiet:hover {
-  background: var(--hover);
-}
-
-/* Shared utilities: text, layout, lists, surfaces, and icons. Components keep only what is theirs. */
-
-.nowrap {
-  white-space: nowrap;
-}
-
-.muted {
-  color: var(--ink-muted);
-}
-
-.faint {
-  color: var(--ink-faint);
-}
-
-.strong {
-  font-weight: 650;
-}
-
-.stack {
-  display: grid;
-  gap: 8px;
-}
-
-.stack-tight {
-  gap: 4px;
-}
-
-.list-reset {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.surface-card {
-  background: var(--surface);
-  border: 1px solid var(--line);
+/*
+ * Shadows are plain utilities rather than theme shadows: Tailwind's `shadow-*` stacks four transparent
+ * ring layers under the shadow, which Chrome paints a few pixels differently. Their color stays a
+ * variable so the minifier can't round the alpha to a #rrggbbaa byte, which also shifts the paint.
+ */
+@utility shadow-card {
   box-shadow: 0 1px 2px rgb(var(--shadow-color) / 0.06), 0 4px 14px rgb(var(--shadow-color) / 0.05);
 }
 
-.divider-top {
-  border-top: 1px solid var(--line);
+@utility shadow-card-hover {
+  box-shadow: 0 8px 24px rgb(var(--shadow-color) / 0.1);
 }
 
-.icon {
-  flex: none;
-  width: 14px;
-  height: 14px;
+@utility shadow-sheet {
+  box-shadow: -24px 0 64px rgb(var(--shadow-color) / 0.2);
 }
 
-.employer-badge {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--badge);
-  color: var(--badge-ink);
-  font-size: 0.9375rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1;
-}
+@layer base {
+  :root {
+    color-scheme: light;
+    --shadow-color: 60 45 20;
+  }
 
-.employer-badge-lg {
-  width: 52px;
-  height: 52px;
-  font-size: 1.125rem;
-}
+  body {
+    min-height: 100dvh;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    overflow-wrap: anywhere;
+  }
 
-.chip {
-  display: inline-flex;
-  align-items: center;
-  min-height: 22px;
-  padding: 2px 9px;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 500;
-  line-height: 1.2;
-}
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
 
-.chip-role {
-  background: var(--chip-role);
-  color: var(--chip-role-ink);
-}
+  p {
+    text-wrap: pretty;
+  }
 
-.chip-sector {
-  color: var(--ink-muted);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-
-.chip-source {
-  background: var(--chip);
-  color: var(--ink-muted);
-  font-weight: 550;
+  /* Tailwind's reset unstyles links; the Commons keeps underlined accent links by default. */
+  a {
+    color: var(--color-accent);
+    text-decoration: underline;
+  }
 }

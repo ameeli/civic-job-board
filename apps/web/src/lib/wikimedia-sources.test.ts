@@ -141,16 +141,55 @@ describe("findWikimediaSources", () => {
     expect(await found("Office of the Governor")).toEqual([]);
   });
 
-  it("reads names Wikidata keeps as multilingual (mul) rather than English", async () => {
+  it.each(["exact", "search"])("preserves non-acronym employer parentheticals through %s lookup", async path => {
+    const article = { title: "Acme (UK)", wikidataId: "Q1" };
+    stubWikimedia({
+      articles: path === "exact" ? { "Acme (Canada)": article } : { "Acme (UK)": article },
+      search: ["Acme (UK)"],
+      entities: { Q1: organizationItem("Acme (UK)"), ...classes },
+    });
+
+    expect(await found("Acme (Canada)")).toEqual([]);
+  });
+
+  it.each(["label", "alias"])("preserves parentheticals in the English %s", async name => {
+    stubWikimedia({
+      articles: { Acme: { title: "Other organization", wikidataId: "Q1", redirect: {} } },
+      entities: {
+        Q1: organizationItem(name === "label" ? "Acme (Canada)" : "Other organization", {}, name === "alias" ? ["Acme (Canada)"] : []),
+        ...classes,
+      },
+    });
+
+    expect(await found("Acme")).toEqual([]);
+  });
+
+  it.each(["label", "alias"])("rejects a redirect matching only a mul %s", async name => {
     stubWikimedia({
       articles: { WMF: { title: "Wikimedia Foundation", wikidataId: "Q1", redirect: {} } },
+      entities: {
+        Q1: {
+          labels: { en: { value: "Wikimedia Foundation" }, mul: { value: name === "label" ? "WMF" : "Wikimedia Foundation" } },
+          aliases: { mul: name === "alias" ? [{ value: "WMF" }] : [] },
+          claims: { P31: [item("Q163740")] },
+        },
+        ...classes,
+      },
+    });
+
+    expect(await found("WMF")).toEqual([]);
+  });
+
+  it("displays multilingual (mul) labels when the article title matches", async () => {
+    stubWikimedia({
+      articles: { "Wikimedia Foundation": { title: "Wikimedia Foundation", wikidataId: "Q1" } },
       entities: {
         Q1: { labels: { mul: { value: "Wikimedia Foundation" } }, aliases: { mul: [{ value: "WMF" }] }, claims: { P31: [item("Q163740")] } },
         Q163740: { labels: { mul: { value: "nonprofit organization" } }, claims: { P279: [item(ORGANIZATION)] } },
       },
     });
 
-    const [, facts] = await findWikimediaSources({ name: "WMF", jobs: [] });
+    const [, facts] = await findWikimediaSources({ name: "Wikimedia Foundation", jobs: [] });
     expect(facts).toMatchObject({ title: "Wikimedia Foundation facts", text: "Name: Wikimedia Foundation\nType: nonprofit organization" });
   });
 
@@ -200,6 +239,18 @@ describe("findWikimediaSources", () => {
     ]);
     const read = fetcher.mock.calls.map(([url]) => new URL(String(url)).searchParams.get("titles"));
     expect(read).not.toContain("Candid photography");
+  });
+
+  it.each(["NED", "MBTA", "MassDOT"])("ignores a trailing employer acronym (%s) in search", async acronym => {
+    stubWikimedia({
+      articles: { "Transit Authority (organization)": { title: "Transit Authority (organization)", wikidataId: "Q1" } },
+      search: ["Transit Authority (organization)"],
+      entities: { Q1: organizationItem("Transit Authority"), ...classes },
+    });
+
+    expect(await found(`Transit Authority (${acronym})`)).toEqual([
+      "Wikipedia: Transit Authority (organization)", "Wikidata: Transit Authority facts",
+    ]);
   });
 
   it.each([

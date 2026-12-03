@@ -453,9 +453,13 @@ section the sources say nothing about says so instead of guessing.
   Wikimedia is. The article is the one the employer's exact name leads to
   (following redirects, but not to a section or a disambiguation page), or else
   the first of Wikipedia's top three search results titled with the name. It is
-  cited only when its title, or one of the Wikidata item's English or
-  multilingual ("mul") labels or aliases, is the employer's name (compared like the cache key below, also
-  ignoring a trailing parenthetical such as "(NED)" or "(organization)"), and
+  cited only when its title, or the Wikidata item's English label or English
+  aliases, is the employer's name (compared like the cache key below). Only a
+  trailing employer acronym such as "(NED)", "(MBTA)", or "(MassDOT)" is ignored;
+  other employer parentheticals such as "(Canada)" are preserved. A trailing
+  qualifier such as "(organization)" is ignored on article and search-result
+  titles, but parentheticals on Wikidata labels and aliases are preserved.
+  Multilingual ("mul") labels may supply display names, never identity matches, and
   the item is an instance of a class within four subclass-of steps of Wikidata's
   "organization". That excludes same-named people, art forms, software, ships,
   and places: "State of Florida" leads to the article about the state, which is

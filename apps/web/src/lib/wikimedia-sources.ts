@@ -17,7 +17,7 @@ const MAX_ITEMS_PER_REQUEST = 50;
 /**
  * The employer's Wikipedia article and its Wikidata facts, cited only when Wikimedia's own
  * data shows they are about this employer: the article's title, or one of the Wikidata
- * item's English or multilingual labels or aliases, is the employer's name, and the item is an
+ * item's English label or aliases, is the employer's name, and the item is an
  * organization. When unsure it cites nothing. It throws when Wikipedia or Wikidata can't
  * be read, so a profile is never saved from a partial look.
  */
@@ -25,7 +25,7 @@ export const findWikimediaSources: FindCompanySources = async ({ name }) => {
   const article = await readWikipediaArticle(name) ?? await searchWikipedia(name);
   if (!article) return [];
   const item = await readWikidataItem(article.wikidataId);
-  if (!item || !isSameName(name, [article.title, ...item.names]) || !await isOrganization(item.claims)) return [];
+  if (!item || !isSameName(name, article.title, item.names) || !await isOrganization(item.claims)) return [];
   const facts = await wikidataFacts(article.wikidataId, item);
   return [
     { url: article.url, title: article.title, publisher: "Wikipedia", text: article.text },
@@ -33,13 +33,10 @@ export const findWikimediaSources: FindCompanySources = async ({ name }) => {
   ];
 };
 
-// A trailing "(NED)" after an employer's name or "(organization)" after an article title is not part of the name.
-const nameKey = (name: string) => employerKey(name.replace(/\s*\([^()]*\)\s*$/, ""));
-
-/** Whether any of `names` is the employer's name, ignoring what `employerKey` ignores. */
-function isSameName(employerName: string, names: string[]): boolean {
-  const key = nameKey(employerName);
-  return key !== "" && names.some(name => nameKey(name) === key);
+function isSameName(employerName: string, articleTitle: string, names: string[] = []): boolean {
+  const key = employerKey(employerName.replace(/\s*\((?=[A-Za-z0-9]*[A-Z][A-Za-z0-9]*[A-Z])[A-Za-z0-9]+\)\s*$/, ""));
+  const titleKey = employerKey(articleTitle.replace(/\s*\([^()]*\)\s*$/, ""));
+  return key !== "" && (titleKey === key || names.some(name => employerKey(name) === key));
 }
 
 async function getJson(service: string, api: string, params: Record<string, string>): Promise<unknown> {
@@ -91,7 +88,7 @@ async function searchWikipedia(employerName: string): Promise<WikipediaArticle |
     action: "query", list: "search", srsearch: employerName, srlimit: String(SEARCH_RESULTS), srprop: "",
   }) as { query?: { search?: { title: string }[] } };
   for (const { title } of answer.query?.search ?? []) {
-    if (!isSameName(employerName, [title])) continue;
+    if (!isSameName(employerName, title)) continue;
     const article = await readWikipediaArticle(title);
     if (article) return article;
   }
@@ -127,13 +124,13 @@ async function readWikidataEntities(ids: string[], props: string): Promise<Recor
   return Object.assign({}, ...answers.map(answer => answer.entities ?? {}));
 }
 
-/** A Wikidata item's label, every English and multilingual label and alias (its names), and its statements, or null when it has none. */
+/** A Wikidata item's display label, English names, and statements, or null when it has none. */
 async function readWikidataItem(id: string) {
   const entity = (await readWikidataEntities([id], "labels|aliases|claims"))[id];
   if (!entity?.claims) return null;
-  const names = NAME_LANGUAGES.flatMap(language => [
-    entity.labels?.[language]?.value, ...(entity.aliases?.[language] ?? []).map(alias => alias.value),
-  ]).filter((name): name is string => !!name);
+  const names = [
+    entity.labels?.en?.value, ...(entity.aliases?.en ?? []).map(alias => alias.value),
+  ].filter((name): name is string => !!name);
   return { label: labelOf(entity) ?? null, names, claims: entity.claims };
 }
 type WikidataItem = NonNullable<Awaited<ReturnType<typeof readWikidataItem>>>;

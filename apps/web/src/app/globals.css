@@ -1,7 +1,7 @@
 /*
  * The "Commons" look: warm paper, Fraunces headings, Public Sans text, deep green accent.
- * Components style themselves with Tailwind utilities; this file holds only the design tokens
- * (as Tailwind theme variables) and the base element styles.
+ * Components style themselves with Tailwind utilities; this file holds the design tokens
+ * (as Tailwind theme variables), base element styles, and custom shadow utilities.
  */
 @import "tailwindcss";
 

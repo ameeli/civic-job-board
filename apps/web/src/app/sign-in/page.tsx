@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { EMAIL_NOT_ALLOWED, getAllowedSession } from "@/lib/auth";
 import { signInWithGoogle } from "../actions";
+import { Notice } from "../notice";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = { title: "Sign in · Civic Job Board" };
@@ -33,25 +34,25 @@ export default async function SignInPage({
 
   return (
     <main className={styles.page}>
-      <div className={styles.card}>
-        <div className={styles.intro}>
+      <div className={`${styles.card} surface-card`}>
+        <div className="stack">
           <h1>Civic Job Board</h1>
-          <p>
+          <p className="muted">
             One inbox for civic tech and{" "}
             <span className="nowrap">tech-for-good</span> jobs.
           </p>
         </div>
         {message && (
-          <p className="alert" role="alert">
-            {message}
-          </p>
+          <Notice tone="danger" role="alert">
+            <p>{message}</p>
+          </Notice>
         )}
         <form action={signInWithGoogle}>
           <button type="submit" className={`button button-primary ${styles.submit}`}>
             Sign in with Google
           </button>
         </form>
-        <p className={styles.note}>Private board: only the owner can sign in.</p>
+        <p className={`${styles.note} muted`}>Private board: only the owner can sign in.</p>
       </div>
     </main>
   );

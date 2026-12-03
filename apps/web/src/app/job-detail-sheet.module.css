@@ -24,41 +24,9 @@
   font-size: 2rem;
 }
 
-.employer {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-weight: 650;
-}
-
-.muted {
-  color: var(--ink-muted);
-}
-
 .apply {
   justify-self: start;
   margin-top: 12px;
-}
-
-.tabs {
-  display: flex;
-  border-bottom: 1px solid var(--line);
-}
-
-.tab {
-  margin: 0;
-  padding: 12px 14px;
-  border-bottom: 2px solid var(--accent);
-  margin-bottom: -1px;
-  color: var(--accent);
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.panel {
-  display: grid;
-  gap: 20px;
-  padding-top: 22px;
 }
 
 .summary {
@@ -86,7 +54,6 @@
 
 .description {
   padding-top: 20px;
-  border-top: 1px solid var(--line);
 }
 
 .description summary {

@@ -27,11 +27,11 @@ const tags = { roleTags: ["security"], sectorTags: ["unknown"], seniority: "seni
 it("saves a listing, then updates the same job when the board edits it", async () => {
   expect(await saveListing(db, listing("board", "1"))).toBe(true);
   const [saved] = await db.select().from(jobs);
-  expect(saved).toMatchObject({ title: "Engineer", salary: "126252", applyUrl: "https://example.org/apply" });
+  expect(saved).toMatchObject({ title: "Engineer", salary: "126252", applyUrl: "https://example.org/apply", textSource: "board", textSourceJobId: "1" });
   await saveJobTags(db, saved!.id, tags);
 
   expect(await saveListing(db, listing("board", "1", { title: "Senior Engineer", salary: "Negotiable" }))).toBe(false);
-  expect(await db.select().from(jobs)).toMatchObject([{ id: saved!.id, title: "Senior Engineer", salary: "Negotiable", ...tags }]);
+  expect(await db.select().from(jobs)).toMatchObject([{ id: saved!.id, title: "Senior Engineer", salary: "Negotiable", textSource: "board", textSourceJobId: "1", ...tags }]);
   expect(await listingsOf()).toEqual([["board", "1", saved!.id]]);
 });
 
@@ -40,7 +40,7 @@ it("merges listings with the same apply link and title into one job showing the 
   expect(await saveListing(db, listing("guide", "a", { salary: null }))).toBe(false);
   expect(await saveListing(db, listing("gov", "2"))).toBe(false);
   const [job] = await db.select().from(jobs);
-  expect(await db.select().from(jobs)).toEqual([expect.objectContaining({ description: "Description from gov", salary: "126252" })]);
+  expect(await db.select().from(jobs)).toEqual([expect.objectContaining({ description: "Description from gov", salary: "126252", textSource: "gov", textSourceJobId: "2" })]);
   expect(await listingsOf()).toEqual([["gov", "1", job!.id], ["gov", "2", job!.id], ["guide", "a", job!.id]]);
   expect(await readJobs(db)).toMatchObject([{ id: job!.id, sources: ["gov", "guide"] }]);
 });

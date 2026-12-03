@@ -434,16 +434,35 @@ what they do, mission, size and funding, and recent news, followed by its
 sources. Every sentence carries numbered citations linking to its sources; a
 section the sources say nothing about says so instead of guessing.
 
-**Sources.** For now, only the employer's own job listings saved here: select
-the five newest jobs with exactly that employer name whose recorded text listing
-still belongs to the job, then use up to three, skipping descriptions under 80
-characters and repeated listing pages. Each cites the page of the listing its
-text came from. Text left behind by a departed listing is not used. Jobs saved before
-text provenance was recorded are not used as sources until the next daily check
-re-saves their listing; every daily check re-saves every listing still on its
-board. The source step is one function type (`FindCompanySources` in
-[`apps/web/src/lib/company-sources.ts`](apps/web/src/lib/company-sources.ts)),
-so more sources can be added without changing the prompt, cache, or display.
+**Sources.** Free, keyless sources only, gathered in
+[`apps/web/src/lib/company-sources.ts`](apps/web/src/lib/company-sources.ts):
+
+- The employer's own job listings saved here: select the five newest jobs with
+  exactly that employer name whose recorded text listing still belongs to the
+  job, then use up to three, skipping descriptions under 80 characters and
+  repeated listing pages. Each cites the page of the listing its text came from.
+  Text left behind by a departed listing is not used. Jobs saved before text
+  provenance was recorded are not used as sources until the next daily check
+  re-saves their listing; every daily check re-saves every listing still on its
+  board.
+- Its English Wikipedia article and the facts of the article's Wikidata item
+  (type, founding year, headquarters, latest employee count, revenue in US
+  dollars, official website), from
+  [`apps/web/src/lib/wikimedia-sources.ts`](apps/web/src/lib/wikimedia-sources.ts).
+  A page for another organization is never cited, so when unsure nothing from
+  Wikimedia is. The article is the one the employer's exact name leads to
+  (following redirects, but not to a section or a disambiguation page), or else
+  the first of Wikipedia's top three search results titled with the name. It is
+  cited only when its title, or one of the Wikidata item's English or
+  multilingual ("mul") labels or aliases, is the employer's name (compared like the cache key below, also
+  ignoring a trailing parenthetical such as "(NED)" or "(organization)"), and
+  the item is an instance of a class within four subclass-of steps of Wikidata's
+  "organization". That excludes same-named people, art forms, software, ships,
+  and places: "State of Florida" leads to the article about the state, which is
+  not cited.
+
+The source step is one function type (`FindCompanySources`), so more sources
+can be added without changing the prompt, cache, or display.
 
 **Writing.** One Gemini request (`gemini-3.1-flash-lite`) gets the numbered
 sources, today's date, and a news cutoff two years back, and answers in a JSON
@@ -458,14 +477,17 @@ profile is saved in `company_profiles`, keyed by the normalized employer name
 legal suffixes such as Inc, LLC, or PBC are ignored), with the model and a
 `generated_at` timestamp. Every later open, from any job with the same key, reads
 it with no AI call. Profiles are never refreshed or expired yet; if two opens
-generate at once, the first save wins.
+generate at once, the first save wins. Migration `0006_clear_company_profiles`
+deleted the profiles written before Wikipedia and Wikidata were sources, so each
+employer's next open writes a new one.
 
 A Gemini failure (an HTTP error such as 429 or 503, a timeout, or an unreadable
-answer) saves nothing and shows the reason with a
-**Try again** button; it logs one `[company-profile] failed` line with the
-employer key and error, never source text or secrets. When the listings have
-nothing citable, the tab says there is no company summary, asks Gemini nothing,
-and saves nothing. With citable listings but no saved profile, a missing
+answer), or Wikipedia or Wikidata failing to answer (an HTTP or API error, or a
+timeout), saves nothing and shows the reason with a **Try again** button; it
+logs one `[company-profile] failed` line with the employer key and error, never
+source text or secrets. When neither the listings nor Wikimedia have anything
+citable, the tab says there is no company summary, asks Gemini nothing, and
+saves nothing. With citable sources but no saved profile, a missing
 `GEMINI_API_KEY` also saves nothing and shows an error with **Try again**.
 A job with no employer shows "No employer listed".
 

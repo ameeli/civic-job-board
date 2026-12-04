@@ -113,8 +113,8 @@ export function CompanyNoSummary({ employerName }: { employerName: string }) {
     <Company employerName={employerName}>
       <Notice tone="empty" title="No company summary">
         <p className="text-ink-muted">
-          Its job listings here say nothing citable about the company and no Wikipedia article is surely about it, so
-          there is no summary rather than an uncited one.
+          This employer&apos;s job listings don&apos;t say anything we can cite, and we couldn&apos;t find a Wikipedia
+          article that&apos;s clearly about it, so there&apos;s no summary.
         </p>
       </Notice>
     </Company>

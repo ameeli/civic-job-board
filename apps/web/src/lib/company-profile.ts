@@ -1,6 +1,7 @@
-import { COMPANY_PROFILE_MODEL, employerKey, type CompanyProfile } from "@civic-job-board/core/company-profile";
+import { COMPANY_PROFILE_MODEL, employerKey, type CompanyProfile, type CompanySource } from "@civic-job-board/core/company-profile";
 import { readCompanyProfile, readEmployerJobs, readJob, saveCompanyProfile, type CompanyProfileRow, type Db } from "@civic-job-board/db";
-import { findListingSources, type FindCompanySources } from "./company-sources";
+import { findCompanySources, type FindCompanySources } from "./company-sources";
+import { errorMessage } from "./error-message";
 import { requestGeminiCompanyProfile } from "./gemini-company-profile";
 
 /** What the Company tab shows for a job. Plain data, so a server action can return it. */
@@ -19,7 +20,7 @@ export interface CompanyProfileDeps {
 
 const defaultDeps = (): CompanyProfileDeps => ({
   apiKey: process.env.GEMINI_API_KEY,
-  findSources: findListingSources,
+  findSources: findCompanySources,
   requestProfile: requestGeminiCompanyProfile,
 });
 
@@ -44,7 +45,14 @@ export async function loadCompanyProfile(
   if (saved) return ready(saved);
 
   const employerName = job.employerName;
-  const sources = await deps.findSources({ name: employerName, jobs: await readEmployerJobs(db, employerName, EMPLOYER_JOBS_READ) });
+  const employer = { name: employerName, jobs: await readEmployerJobs(db, employerName, EMPLOYER_JOBS_READ) };
+  let sources: CompanySource[];
+  try {
+    sources = await deps.findSources(employer);
+  } catch (cause) {
+    const error = errorMessage(cause);
+    return failed(key, error, `The company's sources couldn't be read (${error}). Try again in a moment.`);
+  }
   if (sources.length === 0) return { status: "no-sources" };
   if (!deps.apiKey) {
     return failed(key, "GEMINI_API_KEY is not set", "Company profiles need a Gemini API key, and GEMINI_API_KEY is not set.");

@@ -107,13 +107,14 @@ function Company({ employerName, busy, children }: { employerName: string; busy?
   );
 }
 
-/** Shown when the employer's job listings have nothing to cite, instead of an uncited summary. */
+/** Shown when the employer's sources have nothing to cite, instead of an uncited summary. */
 export function CompanyNoSummary({ employerName }: { employerName: string }) {
   return (
     <Company employerName={employerName}>
       <Notice tone="empty" title="No company summary">
         <p className="text-ink-muted">
-          Its job listings here say nothing citable about the company, so there is no summary rather than an uncited one.
+          This employer&apos;s job listings don&apos;t say anything we can cite, and we couldn&apos;t find a Wikipedia
+          article that&apos;s clearly about it, so there&apos;s no summary.
         </p>
       </Notice>
     </Company>
@@ -148,7 +149,7 @@ export function CompanyProfileView({ employerName, profile, generatedAt }: {
       <SourceList sources={profile.sources} />
       <p className="border-t border-line pt-4 text-13 text-ink-faint">
         Generated <time dateTime={generatedAt}>{formatDate(new Date(generatedAt))}</time> by Gemini
-        from this employer&apos;s job listings. AI summaries can be wrong, so check the sources before relying on them.
+        from the sources above. AI summaries can be wrong, so check the sources before relying on them.
       </p>
     </Company>
   );
@@ -161,7 +162,7 @@ export function CompanyLoading({ employerName }: { employerName: string }) {
       <div role="status" className="grid gap-1 text-15">
         <p><AiLabel>Researching {employerName}…</AiLabel></p>
         <p className="text-ink-muted">
-          Reading its job listings and writing a cited summary. The first look can take a few seconds; after that
+          Reading its job listings, Wikipedia and Wikidata and writing a cited summary. The first look can take a few seconds; after that
           it opens instantly.
         </p>
       </div>

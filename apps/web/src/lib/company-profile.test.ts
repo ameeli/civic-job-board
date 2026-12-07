@@ -86,6 +86,8 @@ it.each([
   ["Gemini cannot be reached", { requestProfile: vi.fn(async () => ({ outcome: "failed" as const, error: "fetch failed", status: null })) }, "Gemini didn't answer (fetch failed)."],
   ["Gemini's answer is unreadable", { requestProfile: vi.fn(async () => ({ outcome: "unreadable" as const })) }, "Gemini's answer couldn't be read."],
   ["the API key is missing", { apiKey: undefined }, "Company profiles need a Gemini API key, and GEMINI_API_KEY is not set."],
+  ["Wikipedia cannot be read", { findSources: vi.fn(async () => { throw new Error("Wikipedia: HTTP 503"); }) },
+    "The company's sources couldn't be read (Wikipedia: HTTP 503). Try again in a moment."],
 ])("returns an error and saves nothing when %s, so the next open retries", async (_, overrides, message) => {
   const id = await saveJob("1", "Nava PBC");
   expect(await loadCompanyProfile(db, id, deps(overrides))).toEqual({ status: "error", message });

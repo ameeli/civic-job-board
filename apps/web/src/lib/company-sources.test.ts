@@ -1,5 +1,11 @@
-import { expect, it } from "vitest";
-import { findListingSources } from "./company-sources";
+import { expect, it, vi } from "vitest";
+import { findCompanySources, findListingSources } from "./company-sources";
+
+vi.mock("./wikimedia-sources", () => ({
+  findWikimediaSources: vi.fn(async () => [
+    { url: "https://en.wikipedia.org/wiki/Code_for_America", title: "Code for America", publisher: "Wikipedia", text: "About it." },
+  ]),
+}));
 
 const job = (sourceUrl: string, overrides: object = {}) => ({
   title: "Senior Engineer", location: "Remote", source: "tech-jobs-for-gov", sourceUrl,
@@ -28,4 +34,9 @@ it("cites each listing page once, skips listings too short to say anything, and 
     text: `Job at Code for America: Senior Engineer\n${job("").description}`,
   });
   expect(sources[1]!.publisher).toBe("Diversify Tech");
+});
+
+it("cites the employer's listings first, then its Wikimedia sources", async () => {
+  const sources = await findCompanySources({ name: "Code for America", jobs: [job("https://tjfg.example/1")] });
+  expect(sources.map(source => source.publisher)).toEqual(["Tech Jobs for Gov", "Wikipedia"]);
 });

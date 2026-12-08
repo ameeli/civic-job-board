@@ -483,7 +483,7 @@ profile is saved in `company_profiles`, keyed by the normalized employer name
 legal suffixes such as Inc, LLC, or PBC are ignored), with the model and a
 `generated_at` timestamp. Every later open, from any job with the same key, reads
 the saved profile with no AI call once it has a take. Opening the tab with a
-take-less profile regenerates and replaces it. If two opens generate at once,
+take-less profile tries to regenerate it. If two opens generate at once,
 the first save with a take wins. Migration `0006_clear_company_profiles`
 deleted the profiles written before Wikipedia and Wikidata were sources.
 
@@ -492,8 +492,9 @@ answer), or Wikipedia or Wikidata failing to answer (an HTTP or API error, or a
 timeout), saves nothing and shows the reason with a **Try again** button; it
 logs one `[company-profile] failed` line with the employer key and error, never
 source text or secrets. When neither the listings nor Wikimedia have anything
-citable, the tab says there is no company summary, asks Gemini nothing, and
-saves nothing. With citable sources but no saved profile, a missing
+citable, the tab displays the saved summary if available or says there is no
+company summary. It skips Gemini and leaves the cache as it is. With citable
+sources and a profile that needs generating, a missing
 `GEMINI_API_KEY` also saves nothing and shows an error with **Try again**.
 A job with no employer shows "No employer listed".
 

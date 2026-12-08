@@ -28,7 +28,7 @@ const defaultDeps = (): CompanyProfileDeps => ({
 const EMPLOYER_JOBS_READ = 5;
 
 /**
- * The company profile for a job's employer: the saved one when there is one (no AI call),
+ * The company profile for a job's employer: the saved one with a take when available (no AI call),
  * otherwise a new one written from the employer's sources and saved for every later open by
  * any job with the same normalized employer name. Failures and source-less employers are
  * not saved, so the next open tries again.
@@ -53,7 +53,10 @@ export async function loadCompanyProfile(
     const error = errorMessage(cause);
     return failed(key, error, `The company's sources couldn't be read (${error}). Try again in a moment.`);
   }
-  if (sources.length === 0) return { status: "no-sources" };
+  if (sources.length === 0) {
+    const cached = await readCompanyProfile(db, key, { includeWithoutTake: true });
+    return cached ? ready(cached) : { status: "no-sources" };
+  }
   if (!deps.apiKey) {
     return failed(key, "GEMINI_API_KEY is not set", "Company profiles need a Gemini API key, and GEMINI_API_KEY is not set.");
   }

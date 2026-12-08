@@ -6,11 +6,13 @@ export type CompanyProfileRow = typeof companyProfiles.$inferSelect;
 
 const takeType = sql`jsonb_typeof(${companyProfiles.profile}->'take')`;
 
-/** The cached profile with a take for a normalized employer key, or null. */
-export async function readCompanyProfile(db: Db, employerKey: string): Promise<CompanyProfileRow | null> {
+/** The cached profile for a normalized employer key, requiring a take by default. */
+export async function readCompanyProfile(
+  db: Db, employerKey: string, { includeWithoutTake = false } = {},
+): Promise<CompanyProfileRow | null> {
   const [row] = await db.select().from(companyProfiles).where(and(
     eq(companyProfiles.employerKey, employerKey),
-    sql`${takeType} = 'object'`,
+    includeWithoutTake ? undefined : sql`${takeType} = 'object'`,
   ));
   return row ?? null;
 }

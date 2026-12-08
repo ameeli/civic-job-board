@@ -28,7 +28,7 @@ export function CompanyTabContent({ employerName, state, onRetry }: {
     case "not-found":
       return <CompanyError employerName={employerName} message="This job no longer exists." onRetry={onRetry} />;
     case "error":
-      return <CompanyError employerName={employerName} message={state.message} onRetry={onRetry} />;
+      return <CompanyError employerName={employerName} message={state.message} facts={state.facts} onRetry={onRetry} />;
   }
 }
 

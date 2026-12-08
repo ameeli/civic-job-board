@@ -95,10 +95,15 @@ async function searchWikipedia(employerName: string): Promise<WikipediaArticle |
   return null;
 }
 
+interface WikidataTime {
+  time?: string;
+  precision?: number;
+}
+
 interface Statement {
   rank?: string;
   mainsnak?: { datavalue?: { value?: unknown } };
-  qualifiers?: { P585?: { datavalue?: { value?: { time?: string } } }[] };
+  qualifiers?: { P585?: { datavalue?: { value?: WikidataTime } }[] };
 }
 type Claims = Record<string, Statement[] | undefined>;
 // Names in English, and in "mul", the code Wikidata uses for a name shared by many languages.
@@ -139,9 +144,9 @@ type WikidataItem = NonNullable<Awaited<ReturnType<typeof readWikidataItem>>>;
 const valid = (claims: Claims, property: string) =>
   (claims[property] ?? []).filter(statement => statement.rank !== "deprecated" && statement.mainsnak?.datavalue);
 
-/** Current statements of a property: the preferred ones when any exist, otherwise every valid one. */
-function current(claims: Claims, property: string): Statement[] {
-  const statements = valid(claims, property);
+/** Rank only usable statements when a predicate is supplied, so unusable preferred claims cannot block fallback. */
+function current(claims: Claims, property: string, isUsable?: (value: unknown) => boolean): Statement[] {
+  const statements = valid(claims, property).filter(statement => !isUsable || isUsable(statement.mainsnak!.datavalue!.value));
   const preferred = statements.filter(statement => statement.rank === "preferred");
   return preferred.length ? preferred : statements;
 }
@@ -164,53 +169,71 @@ async function isOrganization(claims: Claims): Promise<boolean> {
 }
 
 const USD = "http://www.wikidata.org/entity/Q4917";
-const year = (time: string | undefined) => time?.match(/^[+-]?(\d{4})/)?.[1];
-const pointInTime = (statement: Statement) => statement.qualifiers?.P585?.[0]?.datavalue?.value?.time;
+const year = (date: WikidataTime | undefined) =>
+  typeof date?.precision === "number" && date.precision >= 9 && typeof date.time === "string"
+    ? date.time.match(/^[+-]?(\d{4})/)?.[1] : undefined;
+const pointInTime = (statement: Statement) => statement.qualifiers?.P585?.[0]?.datavalue?.value;
 
 /** The statement with the latest point in time (undated ones count as oldest). */
 function latest(statements: Statement[]): Statement | undefined {
   const order = (statement: Statement) => {
-    const date = pointInTime(statement)?.match(/^([+-]?\d+)-(\d{2})-(\d{2})/);
+    const date = pointInTime(statement)?.time?.match(/^([+-]?\d+)-(\d{2})-(\d{2})/);
     return Number(date?.[1] ?? 0) * 10_000 + Number(date?.[2] ?? 0) * 100 + Number(date?.[3] ?? 0);
   };
   return statements.toSorted((a, b) => order(b) - order(a))[0];
 }
 
-/** A quantity statement as text with its year, or null when it has no amount or `format` declines it. */
-function quantity(statement: Statement | undefined, format: (amount: number, unit: string) => string | null) {
+/** A quantity statement's amount and year, or null when it has no amount. */
+function quantity(statement: Statement | undefined) {
   const value = statement?.mainsnak?.datavalue?.value as { amount?: string; unit?: string } | undefined;
   const amount = Number(value?.amount);
-  if (!Number.isFinite(amount)) return null;
-  const text = format(amount, value?.unit ?? "");
-  const when = year(pointInTime(statement!));
-  return text && (when ? `${text} (${when})` : text);
+  return Number.isFinite(amount) ? { amount, unit: value?.unit ?? "", year: year(pointInTime(statement!)) } : null;
 }
 
-/** A source listing the item's facts (type, founding, headquarters, size, revenue, website), or null when it states none. */
+const withYear = (text: string, when: string | undefined) => when ? `${text} (${when})` : text;
+
+/**
+ * A source listing the item's facts (type, founding, headquarters, size, revenue, website), or null when it
+ * states none. The ones the Company tab's header shows are also kept as data: the first type, the latest
+ * employee count, the founding year, and the website.
+ */
 async function wikidataFacts(id: string, { label, claims }: WikidataItem): Promise<CompanySource | null> {
   const types = itemIds(current(claims, "P31"));
   const headquarters = itemIds(current(claims, "P159"));
   const labelled = await readWikidataEntities([...new Set([...types, ...headquarters])], "labels");
-  const labels = (ids: string[]) => ids.map(item => labelOf(labelled[item])).filter(Boolean).join(", ");
-  const website = current(claims, "P856").map(statement => statement.mainsnak!.datavalue!.value)
-    .find((value): value is string => typeof value === "string" && /^https?:\/\//.test(value));
+  const labels = (ids: string[]) => ids.map(item => labelOf(labelled[item])).filter((name): name is string => !!name);
+  const typeLabels = labels(types);
+  const founded = current(claims, "P571")
+    .map(statement => year(statement.mainsnak!.datavalue!.value as WikidataTime | undefined))
+    .find(Boolean);
+  const employees = quantity(latest(current(claims, "P1128")));
+  const revenue = quantity(latest(current(claims, "P2139")));
+  const website = current(claims, "P856", value =>
+    typeof value === "string" && /^https?:\/\//i.test(value) && URL.canParse(value),
+  )[0]?.mainsnak?.datavalue?.value as string | undefined;
 
-  const facts = [
-    ["Type", labels(types)],
-    ["Founded", year((current(claims, "P571")[0]?.mainsnak?.datavalue?.value as { time?: string } | undefined)?.time)],
-    ["Headquarters", labels(headquarters)],
-    ["Employees", quantity(latest(current(claims, "P1128")), amount => amount.toLocaleString("en-US"))],
-    ["Total revenue", quantity(latest(current(claims, "P2139")),
-      (amount, unit) => unit === USD ? `US$${amount.toLocaleString("en-US")}` : null)],
+  const lines = [
+    ["Type", typeLabels.join(", ")],
+    ["Founded", founded],
+    ["Headquarters", labels(headquarters).join(", ")],
+    ["Employees", employees && withYear(employees.amount.toLocaleString("en-US"), employees.year)],
+    ["Total revenue", revenue?.unit === USD && withYear(`US$${revenue.amount.toLocaleString("en-US")}`, revenue.year)],
     ["Official website", website],
   ].filter(([, value]) => value).map(([name, value]) => `${name}: ${value}`);
-  if (facts.length === 0) return null;
+  if (lines.length === 0) return null;
 
   const name = label ?? id;
+  const facts = {
+    ...(typeLabels[0] && { type: typeLabels[0] }),
+    ...(employees && { employees: employees.amount }),
+    ...(founded && { founded }),
+    ...(website && { website }),
+  };
   return {
     url: `https://www.wikidata.org/wiki/${id}`,
     title: `${name} facts`,
     publisher: "Wikidata",
-    text: [`Name: ${name}`, ...facts].join("\n"),
+    text: [`Name: ${name}`, ...lines].join("\n"),
+    ...(Object.keys(facts).length > 0 && { facts }),
   };
 }

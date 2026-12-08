@@ -2,15 +2,16 @@ import {
   isEmptyCompanyProfile,
   PROFILE_SECTIONS,
   type CitedClaim,
+  type CompanyFacts,
   type CompanyProfile,
   type ProfileSection,
 } from "@civic-job-board/core/company-profile";
 import { Fragment, type ReactNode } from "react";
-import { formatDate } from "@/lib/format";
+import { formatDate, websiteHost } from "@/lib/format";
 import { quietButton } from "./button";
 import { EmployerIdentity } from "./employer-identity";
 import { ExternalLink } from "./external-link";
-import { SparkleIcon } from "./icons";
+import { GlobeIcon, SparkleIcon } from "./icons";
 import { Notice } from "./notice";
 
 type Sources = CompanyProfile["sources"];
@@ -97,24 +98,44 @@ function SourceList({ sources }: { sources: Sources }) {
   );
 }
 
-/** The Company tab's layout: the employer's identity over the given content. */
-function Company({ employerName, busy, children }: { employerName: string; busy?: boolean; children: ReactNode }) {
+/** The employer's type, size, and founding year on one line, then its website, from whichever facts are known. */
+function FactLines({ facts: { type, employees, founded, website } }: { facts: CompanyFacts }) {
+  const size = employees === undefined ? undefined : `~${employees.toLocaleString("en-US")} people`;
+  const line = [type, size, founded && `founded ${founded}`]
+    .filter(Boolean).join(" · ");
+  return (
+    <>
+      {line && <p className="text-14 text-ink-muted first-letter:uppercase">{line}</p>}
+      {website && (
+        <p className="text-14">
+          <ExternalLink href={website} className="font-medium no-underline hover:underline">
+            <GlobeIcon className="mr-1.5 align-[-2px]" />{websiteHost(website)}
+          </ExternalLink>
+        </p>
+      )}
+    </>
+  );
+}
+
+/** The Company tab's layout: the employer's identity, with any known facts, over the given content. */
+function Company({ employerName, facts, busy, children }: {
+  employerName: string; facts?: CompanyFacts; busy?: boolean; children: ReactNode;
+}) {
   return (
     <div className="grid gap-5.5" aria-busy={busy || undefined}>
-      <EmployerIdentity name={employerName} size="lg" />
+      <EmployerIdentity name={employerName} size="lg" details={facts && <FactLines facts={facts} />} />
       {children}
     </div>
   );
 }
 
-/** Shown when the employer's sources have nothing to cite, instead of an uncited summary. */
-export function CompanyNoSummary({ employerName }: { employerName: string }) {
+/** A readable model answer can have no cited claims even when source lookup returned facts. */
+export function CompanyNoSummary({ employerName, facts }: { employerName: string; facts?: CompanyFacts }) {
   return (
-    <Company employerName={employerName}>
+    <Company employerName={employerName} facts={facts}>
       <Notice tone="empty" title="No company summary">
         <p className="text-ink-muted">
-          This employer&apos;s job listings don&apos;t say anything we can cite, and we couldn&apos;t find a Wikipedia
-          article that&apos;s clearly about it, so there&apos;s no summary.
+          There&apos;s no cited summary available for this employer.
         </p>
       </Notice>
     </Company>
@@ -134,11 +155,11 @@ export function CompanyNoEmployer() {
 export function CompanyProfileView({ employerName, profile, generatedAt }: {
   employerName: string; profile: CompanyProfile; generatedAt: string;
 }) {
-  if (isEmptyCompanyProfile(profile)) return <CompanyNoSummary employerName={employerName} />;
+  if (isEmptyCompanyProfile(profile)) return <CompanyNoSummary employerName={employerName} facts={profile.facts} />;
 
   const count = profile.sources.length;
   return (
-    <Company employerName={employerName}>
+    <Company employerName={employerName} facts={profile.facts}>
       <p className="-mb-2.5 text-13">
         <AiLabel>AI company summary</AiLabel>
         <span className="text-ink-muted"> · Gemini · {count} {count === 1 ? "source" : "sources"} cited</span>
@@ -171,9 +192,11 @@ export function CompanyLoading({ employerName }: { employerName: string }) {
 }
 
 /** Shown when the profile could not be made; nothing was saved, so trying again starts over. */
-export function CompanyError({ employerName, message, onRetry }: { employerName: string; message: string; onRetry: () => void }) {
+export function CompanyError({ employerName, message, facts, onRetry }: {
+  employerName: string; message: string; facts?: CompanyFacts; onRetry: () => void;
+}) {
   return (
-    <Company employerName={employerName}>
+    <Company employerName={employerName} facts={facts}>
       <Notice tone="danger" role="alert" title="Couldn't build the company profile">
         <p>{message}</p>
       </Notice>

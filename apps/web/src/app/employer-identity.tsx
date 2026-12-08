@@ -2,16 +2,17 @@ import type { ReactNode } from "react";
 import { employerInitials } from "@/lib/format";
 
 /**
- * An employer's round initials badge and name on one row, followed by `children`. "lg" is the
- * Company tab's heading; a job with no employer shows "?" and "Employer not listed".
+ * An employer's round initials badge and name on one row, followed by `children`, with `details`
+ * under the name. "lg" is the Company tab's heading; a job with no employer shows "?" and
+ * "Employer not listed".
  */
-export function EmployerIdentity({ name, size = "md", children }: {
-  name: string | null; size?: "md" | "lg"; children?: ReactNode;
+export function EmployerIdentity({ name, size = "md", details, children }: {
+  name: string | null; size?: "md" | "lg"; details?: ReactNode; children?: ReactNode;
 }) {
   const lg = size === "lg";
   const Name = lg ? "h3" : "span";
   // "lg" names are larger; "md" names are bold unless missing, which is plain and faint.
-  const nameStyle = ["min-w-0 flex-1", lg && "text-24", !name ? "font-normal text-ink-faint" : !lg && "font-[650]"];
+  const nameStyle = [lg && "text-24", !name ? "font-normal text-ink-faint" : !lg && "font-[650]"];
   return (
     <div className={`flex items-center ${lg ? "gap-4" : "gap-3"}`}>
       <span
@@ -20,7 +21,10 @@ export function EmployerIdentity({ name, size = "md", children }: {
       >
         {name ? employerInitials(name) : "?"}
       </span>
-      <Name className={nameStyle.filter(Boolean).join(" ")}>{name ?? "Employer not listed"}</Name>
+      <div className="grid min-w-0 flex-1 gap-1">
+        <Name className={nameStyle.filter(Boolean).join(" ") || undefined}>{name ?? "Employer not listed"}</Name>
+        {details}
+      </div>
       {children}
     </div>
   );

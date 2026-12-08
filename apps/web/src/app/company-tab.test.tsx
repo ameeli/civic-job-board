@@ -70,12 +70,42 @@ describe("a ready profile", () => {
   });
 });
 
+describe("the company header", () => {
+  const facts = { type: "nonprofit organization", employees: 1210, founded: "2009", website: "https://www.codeforamerica.org/" };
+  /** The text of each line under the employer's name. */
+  const factLines = (html: string) =>
+    html.match(/<\/h3>(.*?)<\/div>/)![1]!.split("</p>").filter(Boolean).map(line => line.replace(/<[^>]+>/g, ""));
+
+  it("shows the employer's type, size, founding year, and website under its name", () => {
+    const html = render({ status: "ready", profile: { ...profile, facts }, generatedAt });
+    expect(factLines(html)).toEqual(["nonprofit organization · ~1,210 people · founded 2009", "codeforamerica.org"]);
+    expect(html).toMatch(/<a href="https:\/\/www.codeforamerica.org\/"[^>]*target="_blank"/);
+  });
+
+  it("shows only the facts that are known", () => {
+    expect(factLines(render({ status: "ready", profile: { ...profile, facts: { employees: 0, founded: "2009" } }, generatedAt })))
+      .toEqual(["~0 people · founded 2009"]);
+    expect(factLines(render({ status: "ready", profile: { ...profile, facts: { website: "https://nava.example/" } }, generatedAt })))
+      .toEqual(["nava.example"]);
+    expect(factLines(render({ status: "ready", profile: { ...empty, facts }, generatedAt }))).toHaveLength(2);
+  });
+
+  it("shows the name alone without facts", () => {
+    for (const html of [render({ status: "ready", profile, generatedAt }), render({ status: "loading" })]) {
+      expect(factLines(html)).toEqual([]);
+    }
+  });
+});
+
 it("says plainly that there is no summary when nothing was citable, with no AI summary or sources", () => {
-  for (const html of [render({ status: "no-sources" }), render({ status: "ready", profile: empty, generatedAt })]) {
+  const noSources = render({ status: "no-sources" });
+  const noClaims = render({ status: "ready", profile: { ...empty, facts: { founded: "2009" } }, generatedAt });
+  expect(noClaims).toContain("founded 2009");
+  for (const html of [noSources, noClaims]) {
     expect(html).toContain("No company summary");
     // React escapes each apostrophe as &#x27;.
     expect(html.replaceAll("&#x27;", "'")).toContain(
-      "This employer's job listings don't say anything we can cite, and we couldn't find a Wikipedia article that's clearly about it, so there's no summary.",
+      "There's no cited summary available for this employer.",
     );
     expect(html).toContain("Code for America");
     expect(html).not.toContain("AI company summary");
@@ -90,8 +120,14 @@ it("shows the loading state while the profile is generated", () => {
   expect(html).toContain("Researching Code for America…");
 });
 
-it("shows the error message with a retry button", () => {
-  const html = render({ status: "error", message: "Gemini is overloaded right now. Try again in a moment." });
+it("shows the error message, known facts, and a retry button", () => {
+  const html = render({
+    status: "error",
+    message: "Gemini is overloaded right now. Try again in a moment.",
+    facts: { type: "nonprofit organization", employees: 1210, founded: "2009", website: "https://www.codeforamerica.org/" },
+  });
+  expect(html).toContain("nonprofit organization · ~1,210 people · founded 2009");
+  expect(html).toMatch(/<a href="https:\/\/www.codeforamerica.org\/"[^>]*target="_blank"/);
   expect(html).toContain('role="alert"');
   expect(html).toContain("Couldn&#x27;t build the company profile");
   expect(html).toContain("Gemini is overloaded right now. Try again in a moment.");

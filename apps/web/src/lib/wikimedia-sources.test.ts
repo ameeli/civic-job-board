@@ -7,7 +7,8 @@ const ORGANIZATION = "Q43229";
 const USD = "http://www.wikidata.org/entity/Q4917";
 const statement = (value: unknown, extra: object = {}) => ({ rank: "normal", mainsnak: { datavalue: { value } }, ...extra });
 const item = (id: string) => statement({ id });
-const dated = (value: unknown, time: string) => statement(value, { qualifiers: { P585: [{ datavalue: { value: { time } } }] } });
+const dated = (value: unknown, time: string, precision: number) =>
+  statement(value, { qualifiers: { P585: [{ datavalue: { value: { time, precision } } }] } });
 const label = (value: string) => ({ en: { value } });
 
 interface Entity { labels?: object; aliases?: object; claims?: object }
@@ -73,11 +74,16 @@ describe("findWikimediaSources", () => {
       articles: { "Code for America": { title: "Code for America", wikidataId: "Q1" } },
       entities: {
         Q1: organizationItem("Code for America", {
-          P571: [statement({ time: "+2009-09-00T00:00:00Z" })],
+          P571: [statement({ time: "+2009-09-00T00:00:00Z", precision: 10 })],
           P159: [item("Q62")],
-          P1128: [dated({ amount: "+210" }, "+2024-00-00T00:00:00Z"), dated({ amount: "+150" }, "+2020-00-00T00:00:00Z")],
+          P1128: [dated({ amount: "+210" }, "+2024-00-00T00:00:00Z", 9), dated({ amount: "+150" }, "+2020-00-00T00:00:00Z", 9)],
           P2139: [statement({ amount: "+37925846", unit: USD })],
-          P856: [{ ...statement("http://old.example/"), rank: "deprecated" }, statement("https://codeforamerica.org/")],
+          P856: [
+            { ...statement("http://old.example/"), rank: "deprecated" },
+            statement("https://example.org:65536/", { rank: "preferred" }),
+            statement("ftp://codeforamerica.org/"),
+            statement("https://codeforamerica.org/"),
+          ],
         }),
         Q62: { labels: label("San Francisco") },
         ...classes,
@@ -95,6 +101,7 @@ describe("findWikimediaSources", () => {
           "Name: Code for America", "Type: nonprofit organization", "Founded: 2009", "Headquarters: San Francisco",
           "Employees: 210 (2024)", "Total revenue: US$37,925,846", "Official website: https://codeforamerica.org/",
         ].join("\n"),
+        facts: { type: "nonprofit organization", employees: 210, founded: "2009", website: "https://codeforamerica.org/" },
       },
     ]);
     const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
@@ -112,8 +119,8 @@ describe("findWikimediaSources", () => {
         articles: { Nava: { title: "Nava", wikidataId: "Q1" } },
         entities: {
           Q1: organizationItem("Nava", {
-            P1128: order([dated({ amount: "+100" }, earlier), dated({ amount: "+200" }, later)]),
-            P2139: order([dated({ amount: "+1000", unit: USD }, earlier), dated({ amount: "+2000", unit: USD }, later)]),
+            P1128: order([dated({ amount: "+100" }, earlier, 11), dated({ amount: "+200" }, later, 11)]),
+            P2139: order([dated({ amount: "+1000", unit: USD }, earlier, 11), dated({ amount: "+2000", unit: USD }, later, 11)]),
           }),
           ...classes,
         },
@@ -121,7 +128,87 @@ describe("findWikimediaSources", () => {
 
       const [, facts] = await findWikimediaSources({ name: "Nava", jobs: [] });
       expect(facts!.text).toBe("Name: Nava\nType: nonprofit organization\nEmployees: 200 (2026)\nTotal revenue: US$2,000 (2026)");
+      expect(facts!.facts).toEqual({ type: "nonprofit organization", employees: 200 });
     }
+  });
+
+  it("keeps the first usable preferred website ahead of normal websites", async () => {
+    stubWikimedia({
+      articles: { Nava: { title: "Nava", wikidataId: "Q1" } },
+      entities: {
+        Q1: organizationItem("Nava", {
+          P856: [
+            statement("https://normal.example/"),
+            statement("https://example.org:65536/", { rank: "preferred" }),
+            statement("https://preferred.example/", { rank: "preferred" }),
+            statement("https://second-preferred.example/", { rank: "preferred" }),
+          ],
+        }),
+        ...classes,
+      },
+    });
+
+    const [, source] = await findWikimediaSources({ name: "Nava", jobs: [] });
+    expect(source?.text).toBe("Name: Nava\nType: nonprofit organization\nOfficial website: https://preferred.example/");
+    expect(source?.facts).toEqual({ type: "nonprofit organization", website: "https://preferred.example/" });
+  });
+
+  it("omits decade-precision years while keeping the employee and revenue amounts", async () => {
+    stubWikimedia({
+      articles: { Nava: { title: "Nava", wikidataId: "Q1" } },
+      entities: {
+        Q1: organizationItem("Nava", {
+          P571: [statement({ time: "+2010-00-00T00:00:00Z", precision: 8 })],
+          P1128: [dated({ amount: "+200" }, "+2020-00-00T00:00:00Z", 8)],
+          P2139: [dated({ amount: "+2000", unit: USD }, "+2020-00-00T00:00:00Z", 8)],
+        }),
+        ...classes,
+      },
+    });
+
+    const [, source] = await findWikimediaSources({ name: "Nava", jobs: [] });
+    expect(source?.text).toBe("Name: Nava\nType: nonprofit organization\nEmployees: 200\nTotal revenue: US$2,000");
+    expect(source?.facts).toEqual({ type: "nonprofit organization", employees: 200 });
+  });
+
+  it.each(["normal", "preferred"])("uses the first usable founding year at %s rank", async rank => {
+    stubWikimedia({
+      articles: { Nava: { title: "Nava", wikidataId: "Q1" } },
+      entities: {
+        Q1: organizationItem("Nava", {
+          P571: [
+            statement({ time: "+2001-00-00T00:00:00Z", precision: 9 }, { rank: "deprecated" }),
+            ...(rank === "preferred" ? [statement({ time: "+2005-00-00T00:00:00Z", precision: 9 })] : []),
+            statement({ time: "+2010-00-00T00:00:00Z", precision: 8 }, { rank }),
+            statement({ time: "+2013-00-00T00:00:00Z", precision: 9 }, { rank }),
+            statement({ time: "+2014-00-00T00:00:00Z", precision: 9 }, { rank }),
+          ],
+        }),
+        ...classes,
+      },
+    });
+
+    const [, source] = await findWikimediaSources({ name: "Nava", jobs: [] });
+    expect(source?.text).toBe("Name: Nava\nType: nonprofit organization\nFounded: 2013");
+    expect(source?.facts).toEqual({ type: "nonprofit organization", founded: "2013" });
+  });
+
+  it("keeps no header facts when the item states none of them", async () => {
+    stubWikimedia({
+      articles: { Nava: { title: "Nava", wikidataId: "Q1" } },
+      entities: {
+        Q1: {
+          labels: label("Nava"),
+          claims: { P31: [item("Q2")], P159: [item("Q62")], P856: [statement("https://example.org:65536/")] },
+        },
+        Q2: { claims: { P279: [item(ORGANIZATION)] } },
+        Q62: { labels: label("Washington, D.C.") },
+      },
+    });
+
+    const [, facts] = await findWikimediaSources({ name: "Nava", jobs: [] });
+    expect(facts).toEqual(expect.objectContaining({ text: "Name: Nava\nHeadquarters: Washington, D.C." }));
+    expect(facts).not.toHaveProperty("facts");
   });
 
   it("follows a redirect only when the Wikidata item also goes by the employer's name", async () => {
@@ -190,6 +277,7 @@ describe("findWikimediaSources", () => {
     });
 
     const [, facts] = await findWikimediaSources({ name: "Wikimedia Foundation", jobs: [] });
+    expect(facts!.facts).toEqual({ type: "nonprofit organization" });
     expect(facts).toMatchObject({ title: "Wikimedia Foundation facts", text: "Name: Wikimedia Foundation\nType: nonprofit organization" });
   });
 

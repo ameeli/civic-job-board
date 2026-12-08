@@ -8,3 +8,14 @@ export function SparkleIcon({ className = "" }: { className?: string }) {
     </svg>
   );
 }
+
+export function GlobeIcon({ className = "" }: { className?: string }) {
+  return (
+    <svg className={`inline size-3.5 flex-none ${className}`} viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+      <g fill="none" stroke="currentColor" strokeWidth="1.3">
+        <circle cx="8" cy="8" r="6.35" />
+        <path d="M1.65 8h12.7M8 1.65c-3.6 3.5-3.6 9.2 0 12.7M8 1.65c3.6 3.5 3.6 9.2 0 12.7" />
+      </g>
+    </svg>
+  );
+}

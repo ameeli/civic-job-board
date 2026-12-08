@@ -18,6 +18,7 @@ afterEach(() => vi.restoreAllMocks());
 const description = "Nava is hiring an engineer to build benefits tools with state governments across the country.";
 const profile: CompanyProfile = {
   sections: { whatTheyDo: [{ text: "Nava builds benefits tools for states.", sources: [1] }], mission: [], sizeAndFunding: [], recentNews: [] },
+  take: { great: [], knowBefore: [] },
   sources: [{ url: "https://tjfg.example/1", title: "Engineer 1, job listing", publisher: "Tech Jobs for Gov" }],
 };
 

@@ -18,13 +18,21 @@ const profile: CompanyProfile = {
     sizeAndFunding: [],
     recentNews: [{ text: "In March 2026 it launched a new tax tool.", sources: [3] }],
   },
+  take: {
+    great: [{ text: "Its work helps people get safety-net benefits.", sources: [1] }],
+    knowBefore: [],
+  },
   sources: [
     { url: "https://tjfg.example/1", title: "Senior Engineer, job listing", publisher: "Tech Jobs for Gov" },
     { url: "https://ctfg.example/2", title: "Designer, job listing", publisher: "Civic Tech Field Guide" },
     { url: "https://dt.example/3", title: "Analyst, job listing", publisher: "Diversify Tech" },
   ],
 };
-const empty: CompanyProfile = { sections: { whatTheyDo: [], mission: [], sizeAndFunding: [], recentNews: [] }, sources: [] };
+const empty: CompanyProfile = {
+  sections: { whatTheyDo: [], mission: [], sizeAndFunding: [], recentNews: [] },
+  take: { great: [], knowBefore: [] },
+  sources: [],
+};
 
 const render = (state: Parameters<typeof CompanyTabContent>[0]["state"], employerName: string | null = "Code for America") =>
   renderToStaticMarkup(<CompanyTabContent employerName={employerName} state={state} onRetry={() => {}} />);
@@ -44,6 +52,7 @@ describe("a ready profile", () => {
       "2 -> https://ctfg.example/2",
       "1 -> https://tjfg.example/1",
       "3 -> https://dt.example/3",
+      "1 -> https://tjfg.example/1",
     ]);
     expect(html).toMatch(/safety-net <span[^>]*>programs\.<a[^>]*>1<\/a><a[^>]*>2<\/a><\/span>/);
     expect(html).toContain('target="_blank" rel="noreferrer"');
@@ -55,7 +64,15 @@ describe("a ready profile", () => {
     for (const heading of ["What they do", "Mission", "Size &amp; funding", "Recent news", "Sources"]) {
       expect(html).toContain(heading);
     }
-    expect(html.match(/Nothing about this in the sources\./g)).toHaveLength(1);
+    expect(html.match(/Nothing about this in the sources\./g)).toHaveLength(2);
+  });
+
+  it("shows our take after the sections, each list under its heading", () => {
+    const take = html.slice(html.indexOf('id="company-take"'), html.indexOf('id="company-sources"'));
+    expect(html.indexOf('id="company-take"')).toBeGreaterThan(html.indexOf('id="company-recentNews"'));
+    expect(take).toContain("Our take");
+    expect(take).toMatch(/Why it could be great<\/h5><ul[^>]*><li>Its work helps people get safety-net <span[^>]*>benefits\.<a[^>]*>1<\/a>/);
+    expect(take).toMatch(/Know before you apply<\/h5><p[^>]*>Nothing about this in the sources\.<\/p>/);
   });
 
   it("lists the cited sources in citation order with their publisher", () => {

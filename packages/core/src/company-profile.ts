@@ -44,14 +44,24 @@ export const PROFILE_SECTIONS = {
 } as const;
 export type ProfileSection = keyof typeof PROFILE_SECTIONS;
 
+/** The take's lists, in display order, with their headings: opinions for a job seeker, each resting on cited facts. */
+export const TAKE_LISTS = {
+  great: "Why it could be great",
+  knowBefore: "Know before you apply",
+} as const;
+export type TakeList = keyof typeof TAKE_LISTS;
+
 /** A company profile as stored and shown: every claim cites at least one listed source. */
 export interface CompanyProfile {
   sections: Record<ProfileSection, CitedClaim[]>;
+  take: Record<TakeList, CitedClaim[]>;
   /** Only the sources some claim cites, numbered by first citation. */
   sources: Omit<CompanySource, "text">[];
 }
 
-const MAX_CLAIMS: Record<ProfileSection, number> = { whatTheyDo: 3, mission: 2, sizeAndFunding: 3, recentNews: 3 };
+const MAX_CLAIMS: Record<ProfileSection | TakeList, number> = {
+  whatTheyDo: 3, mission: 2, sizeAndFunding: 3, recentNews: 3, great: 3, knowBefore: 3,
+};
 const MAX_SOURCE_CHARS = 4_000;
 // "Recent news" covers this many years before the profile is written.
 const NEWS_YEARS = 2;
@@ -65,7 +75,10 @@ Leave a list empty when the sources say nothing for it; an empty list is better 
 - whatTheyDo (1-${MAX_CLAIMS.whatTheyDo}): what the organization does and for whom.
 - mission (0-${MAX_CLAIMS.mission}): its stated mission or purpose.
 - sizeAndFunding (0-${MAX_CLAIMS.sizeAndFunding}): headcount, budget, revenue, funding, ownership, or founding year.
-- recentNews (0-${MAX_CLAIMS.recentNews}): events dated on or after the news cutoff date, with the date in the sentence. Anything older is not news: leave it out.`;
+- recentNews (0-${MAX_CLAIMS.recentNews}): events dated on or after the news cutoff date, with the date in the sentence. Anything older is not news: leave it out.
+- great (1-${MAX_CLAIMS.great}): your opinion of why it could be a great place to work, such as its mission, the people it serves, pay, benefits, or flexibility. Give at least one whenever the sources describe its work or mission.
+- knowBefore (0-${MAX_CLAIMS.knowBefore}): your opinion of what a candidate should know before applying, such as the hiring process, location or residency rules, temporary or contract roles, or recent changes.
+Each great and knowBefore point is an opinion that must rest on facts the sources it cites state.`;
 
 const claimListSchema = {
   type: "array",
@@ -99,7 +112,7 @@ export function buildCompanyProfileRequest(employerName: string, sources: Compan
 
 /** True when the profile has no claim at all. */
 export function isEmptyCompanyProfile(profile: CompanyProfile): boolean {
-  return Object.values(profile.sections).every(claims => claims.length === 0);
+  return [...Object.values(profile.sections), ...Object.values(profile.take)].every(claims => claims.length === 0);
 }
 
 // Citation markers the model sometimes writes into a sentence despite the instructions.
@@ -134,12 +147,12 @@ export function readCompanyProfileAnswer(response: unknown, sources: CompanySour
     return number;
   };
 
-  const readClaims = (section: ProfileSection): CitedClaim[] => {
-    const value = answer[section];
+  const readClaims = (list: ProfileSection | TakeList): CitedClaim[] => {
+    const value = answer[list];
     if (!Array.isArray(value)) return [];
     const claims: CitedClaim[] = [];
     for (const item of value) {
-      if (claims.length === MAX_CLAIMS[section]) break;
+      if (claims.length === MAX_CLAIMS[list]) break;
       const { text, sources: refs } = (item ?? {}) as { text?: unknown; sources?: unknown };
       if (typeof text !== "string" || !Array.isArray(refs)) continue;
       const sentence = text.replace(INLINE_CITATIONS, "").trim();
@@ -155,5 +168,8 @@ export function readCompanyProfileAnswer(response: unknown, sources: CompanySour
   const sections = Object.fromEntries(
     (Object.keys(PROFILE_SECTIONS) as ProfileSection[]).map(section => [section, readClaims(section)]),
   ) as CompanyProfile["sections"];
-  return { sections, sources: cited };
+  const take = Object.fromEntries(
+    (Object.keys(TAKE_LISTS) as TakeList[]).map(list => [list, readClaims(list)]),
+  ) as CompanyProfile["take"];
+  return { sections, take, sources: cited };
 }

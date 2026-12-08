@@ -34,13 +34,13 @@ const sources: CompanySource[] = [
 const answer = (profile: unknown) => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(profile) }] } }] });
 
 describe("buildCompanyProfileRequest", () => {
-  it("numbers the sources, dates the request, and asks for every section as JSON", () => {
+  it("numbers the sources, dates the request, and asks for every section and take list as JSON", () => {
     const request = buildCompanyProfileRequest("Nava PBC", sources, new Date("2026-11-30T20:00:00Z"));
     const prompt = request.contents[0]!.parts[0]!.text;
     expect(prompt).toMatch(/^Today: 2026-11-30\nNews cutoff date: 2024-11-30\nEmployer: Nava PBC\n/);
     expect(prompt).toContain("[1] Engineer, job listing (Tech Jobs for Gov) https://tjfg.example/1\nNava builds benefits tools.");
     expect(prompt).toContain("[3] Analyst, job listing (Diversify Tech) https://dt.example/3");
-    expect(request.generationConfig.responseJsonSchema.required).toEqual(["whatTheyDo", "mission", "sizeAndFunding", "recentNews"]);
+    expect(request.generationConfig.responseJsonSchema.required).toEqual(["whatTheyDo", "mission", "sizeAndFunding", "recentNews", "great", "knowBefore"]);
   });
 
   it("caps each source's text", () => {
@@ -53,6 +53,9 @@ describe("buildCompanyProfileRequest", () => {
 describe("readCompanyProfileAnswer", () => {
   it("keeps only cited sources, renumbered by first citation down the page", () => {
     const profile = readCompanyProfileAnswer(answer({
+      // The take comes first in the answer but after the sections on the page.
+      great: [{ text: "Its work reaches people in every state.", sources: [3] }],
+      knowBefore: [{ text: "It is a large team of about 600.", sources: [2] }],
       whatTheyDo: [{ text: "Nava builds benefits tools for states. [3]", sources: [3, 1] }],
       mission: [],
       sizeAndFunding: [{ text: "It has about 600 staff.", sources: [2] }],
@@ -65,6 +68,10 @@ describe("readCompanyProfileAnswer", () => {
         mission: [],
         sizeAndFunding: [{ text: "It has about 600 staff.", sources: [3] }],
         recentNews: [],
+      },
+      take: {
+        great: [{ text: "Its work reaches people in every state.", sources: [1] }],
+        knowBefore: [{ text: "It is a large team of about 600.", sources: [3] }],
       },
       sources: [
         { url: "https://dt.example/3", title: "Analyst, job listing", publisher: "Diversify Tech" },
@@ -86,22 +93,31 @@ describe("readCompanyProfileAnswer", () => {
         { text: "Kept.", sources: [1, 1, 7] },
       ],
       mission: "not a list",
+      knowBefore: [{ text: "An opinion with no citation.", sources: [] }],
     }), sources)!;
 
     expect(profile.sections.whatTheyDo).toEqual([{ text: "Kept.", sources: [1] }]);
     expect(profile.sections.mission).toEqual([]);
+    expect(profile.take).toEqual({ great: [], knowBefore: [] });
     expect(profile.sources).toHaveLength(1);
   });
 
-  it("caps each section's length", () => {
-    const many = Array.from({ length: 6 }, (_, i) => ({ text: `News ${i}.`, sources: [1] }));
-    expect(readCompanyProfileAnswer(answer({ recentNews: many }), sources)!.sections.recentNews).toHaveLength(3);
+  it("caps each section's and take list's length", () => {
+    const many = Array.from({ length: 6 }, (_, i) => ({ text: `Point ${i}.`, sources: [1] }));
+    const profile = readCompanyProfileAnswer(answer({ recentNews: many, great: many }), sources)!;
+    expect(profile.sections.recentNews).toHaveLength(3);
+    expect(profile.take.great).toHaveLength(3);
   });
 
   it("reads an answer with nothing cited as an empty profile", () => {
     const profile = readCompanyProfileAnswer(answer({ whatTheyDo: [{ text: "Uncited.", sources: [] }] }), sources)!;
     expect(profile.sources).toEqual([]);
     expect(isEmptyCompanyProfile(profile)).toBe(true);
+  });
+
+  it("does not read a profile with only a cited take as empty", () => {
+    const profile = readCompanyProfileAnswer(answer({ great: [{ text: "Mission-driven work.", sources: [1] }] }), sources)!;
+    expect(isEmptyCompanyProfile(profile)).toBe(false);
   });
 
   it("reads malformed, truncated, blocked, or empty answers as unreadable", () => {

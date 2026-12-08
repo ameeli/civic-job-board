@@ -62,13 +62,21 @@ it("writes a profile from the employer's listings on first open, then reads it f
   expect(hit.requestProfile).not.toHaveBeenCalled();
 });
 
-it("regenerates a take-less profile left by an old deployment and then reuses the replacement", async () => {
+it("keeps a take-less profile after an uncited answer, then saves and reuses a cited replacement", async () => {
   const id = await saveJob("1", "Nava PBC");
-  await db.insert(companyProfiles).values({
+  const [legacy] = await db.insert(companyProfiles).values({
     employerKey: "nava", employerName: "Nava, Inc.",
     profile: { sections: profile.sections, sources: profile.sources }, model: "legacy-model",
     generatedAt: new Date("2026-01-01T00:00:00Z"),
-  });
+  }).returning();
+
+  const emptyProfile = {
+    sections: { whatTheyDo: [], mission: [], sizeAndFunding: [], recentNews: [] },
+    take: { great: [], knowBefore: [] }, sources: [],
+  };
+  const emptyAnswer = deps({ requestProfile: async () => ({ outcome: "answer", profile: emptyProfile }) });
+  expect(await loadCompanyProfile(db, id, emptyAnswer)).toEqual({ status: "error", message: "Gemini's answer had no cited claims." });
+  expect(await db.select().from(companyProfiles)).toEqual([legacy]);
 
   const miss = deps();
   const regenerated = await loadCompanyProfile(db, id, miss);
@@ -83,28 +91,6 @@ it("regenerates a take-less profile left by an old deployment and then reuses th
   expect(await loadCompanyProfile(db, id, hit)).toEqual(regenerated);
   expect(hit.findSources).not.toHaveBeenCalled();
   expect(hit.requestProfile).not.toHaveBeenCalled();
-});
-
-it("shows the cached summary when the opened employer spelling has no sources", async () => {
-  const original = await saveJob("1", "Nava PBC");
-  const variant = await saveJob("2", "Nava, Inc.", "Practice: Engineering");
-  const legacy = { sections: profile.sections, sources: profile.sources };
-  const generatedAt = new Date("2026-01-01T00:00:00Z");
-  await db.insert(companyProfiles).values({
-    employerKey: "nava", employerName: "Nava PBC", profile: legacy, model: "legacy-model", generatedAt,
-  });
-
-  const nothing = deps();
-  expect(await loadCompanyProfile(db, variant, nothing)).toEqual({
-    status: "ready", profile: legacy, generatedAt: generatedAt.toISOString(),
-  });
-  expect(nothing.findSources).toHaveBeenCalledTimes(1);
-  expect(nothing.requestProfile).not.toHaveBeenCalled();
-
-  const regenerated = await loadCompanyProfile(db, original, deps());
-  expect(regenerated).toMatchObject({ status: "ready", profile });
-  expect(await loadCompanyProfile(db, variant, nothing)).toEqual(regenerated);
-  expect(nothing.findSources).toHaveBeenCalledTimes(1);
 });
 
 it("shows the no-employer state without generating for a job with no employer", async () => {

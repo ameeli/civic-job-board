@@ -487,15 +487,17 @@ take-less profile tries to regenerate it. If two opens generate at once,
 the first save with a take wins. Migration `0006_clear_company_profiles`
 deleted the profiles written before Wikipedia and Wikidata were sources.
 
-A Gemini failure (an HTTP error such as 429 or 503, a timeout, or an unreadable
-answer), or Wikipedia or Wikidata failing to answer (an HTTP or API error, or a
-timeout), saves nothing and shows the reason with a **Try again** button; it
+A Gemini failure (an HTTP error such as 429 or 503, a timeout, an unreadable
+answer, or an answer with no cited claims), or Wikipedia or Wikidata failing to
+answer (an HTTP or API error, or a timeout), saves nothing and shows the reason
+with a **Try again** button. It
 logs one `[company-profile] failed` line with the employer key and error, never
 source text or secrets. When neither the listings nor Wikimedia have anything
-citable, the tab displays the saved summary if available or says there is no
-company summary. It skips Gemini and leaves the cache as it is. With citable
-sources and a profile that needs generating, a missing
-`GEMINI_API_KEY` also saves nothing and shows an error with **Try again**.
+citable on a cache miss, the tab shows "No company summary" and skips Gemini.
+This also applies when a profile has no take and its only sources are listed
+under another spelling of the employer's name. When citable sources are
+available and generation is needed, a missing `GEMINI_API_KEY` also saves
+nothing and shows an error with **Try again**.
 A job with no employer shows "No employer listed".
 
 ## Login

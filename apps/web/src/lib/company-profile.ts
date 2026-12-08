@@ -1,4 +1,4 @@
-import { COMPANY_PROFILE_MODEL, employerKey, type CompanyProfile, type CompanySource } from "@civic-job-board/core/company-profile";
+import { COMPANY_PROFILE_MODEL, employerKey, isEmptyCompanyProfile, type CompanyProfile, type CompanySource } from "@civic-job-board/core/company-profile";
 import { readCompanyProfile, readEmployerJobs, readJob, saveCompanyProfile, type CompanyProfileRow, type Db } from "@civic-job-board/db";
 import { findCompanySources, type FindCompanySources } from "./company-sources";
 import { errorMessage } from "./error-message";
@@ -53,10 +53,7 @@ export async function loadCompanyProfile(
     const error = errorMessage(cause);
     return failed(key, error, `The company's sources couldn't be read (${error}). Try again in a moment.`);
   }
-  if (sources.length === 0) {
-    const cached = await readCompanyProfile(db, key, { includeWithoutTake: true });
-    return cached ? ready(cached) : { status: "no-sources" };
-  }
+  if (sources.length === 0) return { status: "no-sources" };
   if (!deps.apiKey) {
     return failed(key, "GEMINI_API_KEY is not set", "Company profiles need a Gemini API key, and GEMINI_API_KEY is not set.");
   }
@@ -69,6 +66,8 @@ export async function loadCompanyProfile(
       : `Gemini didn't answer (${answer.error}).`;
     return failed(key, answer.error, message);
   }
+  if (isEmptyCompanyProfile(answer.profile)) return failed(key, "no cited claims", "Gemini's answer had no cited claims.");
+
   // Two opens at once may both generate; the first save wins and both show it.
   return ready(await saveCompanyProfile(db, { employerKey: key, employerName, profile: answer.profile, model: COMPANY_PROFILE_MODEL }));
 }

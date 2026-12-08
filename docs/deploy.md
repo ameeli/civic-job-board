@@ -115,7 +115,8 @@ For an existing installation, `0007_clear_company_profiles_for_facts` uses the
 existing schema and clears the Company profile cache once. Pause incoming app
 traffic to deployments that share the database, including older deployment URLs,
 and let in-flight Company tab requests finish. Then run the migration command
-above and resume traffic on the build that saves Wikidata header facts. Keep
+above and resume traffic on the build that saves Wikidata header facts. The
+next Company tab open for each employer tries to generate a new profile. Keep
 older builds off that database so they cannot refill the cache with profiles
 that lack header facts.
 

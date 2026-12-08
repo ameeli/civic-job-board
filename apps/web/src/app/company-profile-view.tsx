@@ -129,7 +129,7 @@ function Company({ employerName, facts, busy, children }: {
   );
 }
 
-/** Shown when the employer's sources have nothing to cite, instead of an uncited summary. */
+/** A readable model answer can have no cited claims even when source lookup returned facts. */
 export function CompanyNoSummary({ employerName, facts }: { employerName: string; facts?: CompanyFacts }) {
   return (
     <Company employerName={employerName} facts={facts}>

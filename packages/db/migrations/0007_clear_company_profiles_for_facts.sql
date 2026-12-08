@@ -1,2 +1,2 @@
--- Profiles saved so far have no Wikidata facts; clearing them lets each employer's next open save one whose header shows its type, size, founding year, and website.
+-- Drain older profile writers before clearing the cache. See "Company profile cache cutover" in docs/deploy.md.
 DELETE FROM "company_profiles";

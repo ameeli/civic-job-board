@@ -144,7 +144,7 @@ type WikidataItem = NonNullable<Awaited<ReturnType<typeof readWikidataItem>>>;
 const valid = (claims: Claims, property: string) =>
   (claims[property] ?? []).filter(statement => statement.rank !== "deprecated" && statement.mainsnak?.datavalue);
 
-/** Current statements of a property: the preferred ones when any exist, otherwise every valid one. */
+/** Rank only usable statements when a predicate is supplied, so unusable preferred claims cannot block fallback. */
 function current(claims: Claims, property: string, isUsable?: (value: unknown) => boolean): Statement[] {
   const statements = valid(claims, property).filter(statement => !isUsable || isUsable(statement.mainsnak!.datavalue!.value));
   const preferred = statements.filter(statement => statement.rank === "preferred");

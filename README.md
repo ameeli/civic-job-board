@@ -161,9 +161,7 @@ client, environment variables, and checks). In short:
   the repository root.
 - Pushes to `main` create production deployments; pull requests get preview
   deployments.
-- Run `pnpm db:migrate` against the Neon database before deploying code that
-  needs a schema change. For `0007_clear_company_profiles_for_facts`, follow
-  the [Company profile cache cutover](docs/deploy.md#company-profile-cache-cutover).
+- Follow the [database migration instructions](docs/deploy.md#step-2-create-the-tables).
 
 GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs
 lint, typecheck, tests, and a build on every pull request and push to `main`.
@@ -430,13 +428,16 @@ each request gets a fresh 300-second limit.
 
 ## Company tab
 
-The job detail sheet's Company tab shows an AI profile of the job's employer:
-what they do, mission, size and funding, and recent news, followed by its
-sources. Every sentence carries numbered citations linking to its sources; a
-section the sources say nothing about says so instead of guessing. Under the
-employer's name, a header line shows its type, latest employee count, and
-founding year, and a link to its website, each when its Wikidata item states
-it; these come straight from Wikidata, not through the AI.
+The job detail sheet's Company tab shows the employer's initials and name.
+When Wikidata provides them, the header also shows its organization type,
+latest employee count, founding year, and official website link. The year
+requires a date recorded to at least year precision, and the website requires
+a valid HTTP(S) address.
+
+The **AI company summary** label names Gemini and shows how many sources it
+cites. The summary covers what the employer does, its mission, size and
+funding, and recent news. Each claim links to numbered sources, and sections
+with no cited claims say so.
 
 **Sources.** Free, keyless sources only, gathered in
 [`apps/web/src/lib/company-sources.ts`](apps/web/src/lib/company-sources.ts):
@@ -487,21 +488,20 @@ legal suffixes such as Inc, LLC, or PBC are ignored), with the model and a
 it with no AI call. Profiles are never refreshed or expired yet; if two opens
 generate at once, the first save wins. Migration `0006_clear_company_profiles`
 deleted the profiles written before Wikipedia and Wikidata were sources.
-Migration `0007_clear_company_profiles_for_facts` clears profiles saved before
-the header facts were kept. After the
-[cache cutover](docs/deploy.md#company-profile-cache-cutover), the next open for
-each employer tries to generate a new profile.
+See the [Company profile cache cutover](docs/deploy.md#company-profile-cache-cutover)
+for the rollout of Wikidata header facts.
 
 A Gemini failure (an HTTP error such as 429 or 503, a timeout, or an unreadable
 answer), or Wikipedia or Wikidata failing to answer (an HTTP or API error, or a
 timeout), saves nothing and shows the reason with a **Try again** button; it
 logs one `[company-profile] failed` line with the employer key and error, never
-source text or secrets. When neither the listings nor Wikimedia have anything
-citable, the tab says there is no company summary, asks Gemini nothing, and
-saves nothing. With citable sources but no saved profile, a missing
+source text or secrets. With citable sources but no saved profile, a missing
 `GEMINI_API_KEY` also saves nothing and shows an error with **Try again**.
-Any Wikidata facts already fetched still appear in the header on a summary
-error.
+
+The tab shows **No company summary** when no citable sources are found or
+Gemini's answer yields no cited claims. If no citable sources are found, the app
+skips the Gemini request and saves nothing. Any Wikidata facts already fetched
+still appear in the header when the summary is unavailable or fails.
 A job with no employer shows "No employer listed".
 
 ## Login

@@ -58,13 +58,14 @@ describe("a ready profile", () => {
     expect(html).toContain('target="_blank" rel="noreferrer"');
   });
 
-  it("shows the summary line, every section, and an empty state for a section with nothing sourced", () => {
+  it("shows the summary line, every section, and an empty state for a section with no cited points", () => {
     expect(html).toContain("AI company summary");
     expect(html).toContain("3 sources cited");
     for (const heading of ["What they do", "Mission", "Size &amp; funding", "Recent news", "Sources"]) {
       expect(html).toContain(heading);
     }
-    expect(html.match(/Nothing about this in the sources\./g)).toHaveLength(2);
+    const sections = html.slice(0, html.indexOf('id="company-take"'));
+    expect(sections.match(/No cited points in this summary\./g)).toHaveLength(1);
   });
 
   it("shows our take after the sections, each list under its heading", () => {
@@ -72,7 +73,7 @@ describe("a ready profile", () => {
     expect(html.indexOf('id="company-take"')).toBeGreaterThan(html.indexOf('id="company-recentNews"'));
     expect(take).toContain("Our take");
     expect(take).toMatch(/Why it could be great<\/h5><ul[^>]*><li>Its work helps people get safety-net <span[^>]*>benefits\.<a[^>]*>1<\/a>/);
-    expect(take).toMatch(/Know before you apply<\/h5><p[^>]*>Nothing about this in the sources\.<\/p>/);
+    expect(take).toMatch(/Know before you apply<\/h5><p[^>]*>No cited points in this summary\.<\/p>/);
   });
 
   it("still renders the summary and sources if the view receives a profile without a take", () => {

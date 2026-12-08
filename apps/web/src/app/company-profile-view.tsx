@@ -67,7 +67,7 @@ function ClaimList({ claims, sources }: { claims: CitedClaim[]; sources: Sources
   );
 }
 
-const nothingInSources = <p className="text-14 text-ink-faint italic">Nothing about this in the sources.</p>;
+const noCitedPoints = <p className="text-14 text-ink-faint italic">No cited points in this summary.</p>;
 
 function Section({ section, claims, sources }: { section: ProfileSection; claims: CitedClaim[]; sources: Sources }) {
   const headingId = `company-${section}`;
@@ -75,7 +75,7 @@ function Section({ section, claims, sources }: { section: ProfileSection; claims
     <section className="grid gap-2" aria-labelledby={headingId}>
       <Label id={headingId}>{PROFILE_SECTIONS[section]}</Label>
       {claims.length === 0 ? (
-        nothingInSources
+        noCitedPoints
       ) : section === "recentNews" ? (
         <ClaimList claims={claims} sources={sources} />
       ) : (
@@ -108,7 +108,7 @@ function OurTake({ take, sources }: { take: NonNullable<CompanyProfile["take"]>;
             >
               {TAKE_LISTS[list]}
             </h5>
-            {take[list].length === 0 ? nothingInSources : <ClaimList claims={take[list]} sources={sources} />}
+            {take[list].length === 0 ? noCitedPoints : <ClaimList claims={take[list]} sources={sources} />}
           </section>
         ))}
       </div>

@@ -433,8 +433,8 @@ The job detail sheet's Company tab shows an AI profile of the job's employer:
 what they do, mission, size and funding, and recent news; then "Our take", an
 opinionated box with "Why it could be great" and "Know before you apply"; and
 then its sources. Every sentence, opinions included, carries numbered citations
-linking to its sources; a section the sources say nothing about says so instead
-of guessing.
+linking to its sources. An empty section or take list says "No cited points in
+this summary."
 
 **Sources.** Free, keyless sources only, gathered in
 [`apps/web/src/lib/company-sources.ts`](apps/web/src/lib/company-sources.ts):
@@ -485,9 +485,7 @@ legal suffixes such as Inc, LLC, or PBC are ignored), with the model and a
 the saved profile with no AI call once it has a take. Opening the tab with a
 take-less profile regenerates and replaces it. If two opens generate at once,
 the first save with a take wins. Migration `0006_clear_company_profiles`
-deleted the profiles written before Wikipedia and Wikidata were sources, and
-`0007_clear_company_profiles_without_take` deleted those written before profiles
-had an Our take, so each employer's next open writes a new one.
+deleted the profiles written before Wikipedia and Wikidata were sources.
 
 A Gemini failure (an HTTP error such as 429 or 503, a timeout, or an unreadable
 answer), or Wikipedia or Wikidata failing to answer (an HTTP or API error, or a

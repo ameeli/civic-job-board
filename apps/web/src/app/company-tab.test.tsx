@@ -75,6 +75,13 @@ describe("a ready profile", () => {
     expect(take).toMatch(/Know before you apply<\/h5><p[^>]*>Nothing about this in the sources\.<\/p>/);
   });
 
+  it("omits our take for a profile saved before profiles had one", () => {
+    const html = render({ status: "ready", profile: { sections: profile.sections, sources: profile.sources }, generatedAt });
+    expect(html).not.toContain("Our take");
+    expect(html).toContain("What they do");
+    expect(html).toContain('id="company-sources"');
+  });
+
   it("lists the cited sources in citation order with their publisher", () => {
     const sourceList = html.slice(html.indexOf('id="company-sources"'));
     expect([...sourceList.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)<\/a><span[^>]*>([^<]+)<\/span>/g)].map(([, url, title, meta]) => [url, title, meta]))

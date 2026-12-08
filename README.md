@@ -486,7 +486,8 @@ it with no AI call. Profiles are never refreshed or expired yet; if two opens
 generate at once, the first save wins. Migration `0006_clear_company_profiles`
 deleted the profiles written before Wikipedia and Wikidata were sources, and
 `0007_clear_company_profiles_without_take` deleted those written before profiles
-had an Our take, so each employer's next open writes a new one.
+had an Our take, so each employer's next open writes a new one. A profile saved
+without a take still shows, just without the Our take box.
 
 A Gemini failure (an HTTP error such as 429 or 503, a timeout, or an unreadable
 answer), or Wikipedia or Wikidata failing to answer (an HTTP or API error, or a

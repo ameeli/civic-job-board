@@ -54,7 +54,8 @@ export type TakeList = keyof typeof TAKE_LISTS;
 /** A company profile as stored and shown: every claim cites at least one listed source. */
 export interface CompanyProfile {
   sections: Record<ProfileSection, CitedClaim[]>;
-  take: Record<TakeList, CitedClaim[]>;
+  /** Missing from a profile saved before profiles had a take. */
+  take?: Record<TakeList, CitedClaim[]>;
   /** Only the sources some claim cites, numbered by first citation. */
   sources: Omit<CompanySource, "text">[];
 }
@@ -112,7 +113,7 @@ export function buildCompanyProfileRequest(employerName: string, sources: Compan
 
 /** True when the profile has no claim at all. */
 export function isEmptyCompanyProfile(profile: CompanyProfile): boolean {
-  return [...Object.values(profile.sections), ...Object.values(profile.take)].every(claims => claims.length === 0);
+  return [...Object.values(profile.sections), ...Object.values(profile.take ?? {})].every(claims => claims.length === 0);
 }
 
 // Citation markers the model sometimes writes into a sentence despite the instructions.

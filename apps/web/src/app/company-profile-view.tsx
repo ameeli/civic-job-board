@@ -1,9 +1,10 @@
 import {
-  isEmptyCompanyProfile,
   PROFILE_SECTIONS,
+  TAKE_LISTS,
   type CitedClaim,
   type CompanyProfile,
   type ProfileSection,
+  type TakeList,
 } from "@civic-job-board/core/company-profile";
 import { Fragment, type ReactNode } from "react";
 import { formatDate } from "@/lib/format";
@@ -56,17 +57,26 @@ function Claim({ claim, sources }: { claim: CitedClaim; sources: Sources }) {
   );
 }
 
+/** Claims as a bulleted list. */
+function ClaimList({ claims, sources }: { claims: CitedClaim[]; sources: Sources }) {
+  return (
+    <ul className="grid list-disc gap-1.5 pl-5 leading-[1.55] marker:text-ink-faint">
+      {claims.map((claim, index) => <li key={index}><Claim claim={claim} sources={sources} /></li>)}
+    </ul>
+  );
+}
+
+const noCitedPoints = <p className="text-14 text-ink-faint italic">No cited points in this summary.</p>;
+
 function Section({ section, claims, sources }: { section: ProfileSection; claims: CitedClaim[]; sources: Sources }) {
   const headingId = `company-${section}`;
   return (
     <section className="grid gap-2" aria-labelledby={headingId}>
       <Label id={headingId}>{PROFILE_SECTIONS[section]}</Label>
       {claims.length === 0 ? (
-        <p className="text-14 text-ink-faint italic">Nothing about this in the sources.</p>
+        noCitedPoints
       ) : section === "recentNews" ? (
-        <ul className="grid list-disc gap-1.5 pl-5 leading-[1.55] marker:text-ink-faint">
-          {claims.map((claim, index) => <li key={index}><Claim claim={claim} sources={sources} /></li>)}
-        </ul>
+        <ClaimList claims={claims} sources={sources} />
       ) : (
         <p className="leading-[1.6]">
           {claims.map((claim, index) => (
@@ -74,6 +84,33 @@ function Section({ section, claims, sources }: { section: ProfileSection; claims
           ))}
         </p>
       )}
+    </section>
+  );
+}
+
+// Each take list's heading color, shown as the heading's text and its leading dot.
+const TAKE_COLORS: Record<TakeList, string> = { great: "text-accent", knowBefore: "text-warn-ink" };
+
+/** The opinionated take: two lists side by side (stacked on phones), each point citing its sources. */
+function OurTake({ take, sources }: { take: CompanyProfile["take"]; sources: Sources }) {
+  return (
+    <section className="grid gap-3.5 rounded-[14px] border border-line bg-paper px-5 pt-4.5 pb-5 max-sm:p-4" aria-labelledby="company-take">
+      <h4 id="company-take" className="flex items-center gap-2 font-heading text-19 font-semibold">
+        <SparkleIcon className="text-ai-ink" />Our take
+      </h4>
+      <div className="grid grid-cols-2 gap-5 max-sm:grid-cols-1">
+        {(Object.keys(TAKE_LISTS) as TakeList[]).map(list => (
+          <section key={list} className="grid content-start gap-2 text-15" aria-labelledby={`company-take-${list}`}>
+            <h5
+              id={`company-take-${list}`}
+              className={`flex items-center gap-2 text-14 font-[650] before:size-2 before:rounded-full before:bg-current ${TAKE_COLORS[list]}`}
+            >
+              {TAKE_LISTS[list]}
+            </h5>
+            {take[list].length === 0 ? noCitedPoints : <ClaimList claims={take[list]} sources={sources} />}
+          </section>
+        ))}
+      </div>
     </section>
   );
 }
@@ -130,12 +167,10 @@ export function CompanyNoEmployer() {
   );
 }
 
-/** A generated company profile: cited sections and the cited sources. */
+/** A generated company profile: cited sections, the opinionated take, and the cited sources. */
 export function CompanyProfileView({ employerName, profile, generatedAt }: {
   employerName: string; profile: CompanyProfile; generatedAt: string;
 }) {
-  if (isEmptyCompanyProfile(profile)) return <CompanyNoSummary employerName={employerName} />;
-
   const count = profile.sources.length;
   return (
     <Company employerName={employerName}>
@@ -146,6 +181,7 @@ export function CompanyProfileView({ employerName, profile, generatedAt }: {
       {(Object.keys(PROFILE_SECTIONS) as ProfileSection[]).map(section => (
         <Section key={section} section={section} claims={profile.sections[section]} sources={profile.sources} />
       ))}
+      <OurTake take={profile.take} sources={profile.sources} />
       <SourceList sources={profile.sources} />
       <p className="border-t border-line pt-4 text-13 text-ink-faint">
         Generated <time dateTime={generatedAt}>{formatDate(new Date(generatedAt))}</time> by Gemini

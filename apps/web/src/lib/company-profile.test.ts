@@ -18,6 +18,7 @@ afterEach(() => vi.restoreAllMocks());
 const description = "Nava is hiring an engineer to build benefits tools with state governments across the country.";
 const profile: CompanyProfile = {
   sections: { whatTheyDo: [{ text: "Nava builds benefits tools for states.", sources: [1] }], mission: [], sizeAndFunding: [], recentNews: [] },
+  take: { great: [], knowBefore: [] },
   sources: [{ url: "https://tjfg.example/1", title: "Engineer 1, job listing", publisher: "Tech Jobs for Gov" }],
 };
 
@@ -57,6 +58,37 @@ it("writes a profile from the employer's listings on first open, then reads it f
   const hit = deps();
   expect(await loadCompanyProfile(db, sameEmployer, hit)).toEqual(generated);
   expect(await loadCompanyProfile(db, first, hit)).toEqual(generated);
+  expect(hit.findSources).not.toHaveBeenCalled();
+  expect(hit.requestProfile).not.toHaveBeenCalled();
+});
+
+it("keeps a take-less profile after an uncited answer, then saves and reuses a cited replacement", async () => {
+  const id = await saveJob("1", "Nava PBC");
+  const [legacy] = await db.insert(companyProfiles).values({
+    employerKey: "nava", employerName: "Nava, Inc.",
+    profile: { sections: profile.sections, sources: profile.sources }, model: "legacy-model",
+    generatedAt: new Date("2026-01-01T00:00:00Z"),
+  }).returning();
+
+  const emptyProfile = {
+    sections: { whatTheyDo: [], mission: [], sizeAndFunding: [], recentNews: [] },
+    take: { great: [], knowBefore: [] }, sources: [],
+  };
+  const emptyAnswer = deps({ requestProfile: async () => ({ outcome: "answer", profile: emptyProfile }) });
+  expect(await loadCompanyProfile(db, id, emptyAnswer)).toEqual({ status: "error", message: "Gemini's answer had no cited claims." });
+  expect(await db.select().from(companyProfiles)).toEqual([legacy]);
+
+  const miss = deps();
+  const regenerated = await loadCompanyProfile(db, id, miss);
+  expect(regenerated).toMatchObject({ status: "ready", profile });
+  expect(miss.requestProfile).toHaveBeenCalledTimes(1);
+  expect(await db.select().from(companyProfiles)).toMatchObject([
+    { employerKey: "nava", employerName: "Nava PBC", profile, model: "gemini-3.1-flash-lite" },
+  ]);
+  expect(regenerated).not.toMatchObject({ generatedAt: "2026-01-01T00:00:00.000Z" });
+
+  const hit = deps();
+  expect(await loadCompanyProfile(db, id, hit)).toEqual(regenerated);
   expect(hit.findSources).not.toHaveBeenCalled();
   expect(hit.requestProfile).not.toHaveBeenCalled();
 });

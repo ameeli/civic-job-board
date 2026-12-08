@@ -4,20 +4,28 @@ import { companyProfiles, jobListings, jobs } from "./schema";
 
 export type CompanyProfileRow = typeof companyProfiles.$inferSelect;
 
-/** The cached profile for a normalized employer key, or null when none is saved yet. */
+const takeType = sql`jsonb_typeof(${companyProfiles.profile}->'take')`;
+
+/** The cached profile with a take for a normalized employer key, or null. */
 export async function readCompanyProfile(db: Db, employerKey: string): Promise<CompanyProfileRow | null> {
-  const [row] = await db.select().from(companyProfiles).where(eq(companyProfiles.employerKey, employerKey));
+  const [row] = await db.select().from(companyProfiles).where(and(
+    eq(companyProfiles.employerKey, employerKey),
+    sql`${takeType} = 'object'`,
+  ));
   return row ?? null;
 }
 
 /**
- * Saves a generated profile unless one is already saved for the employer, and returns the
- * saved row: when two requests generate at once, the first save wins and both see it.
+ * Saves a generated profile and returns the first saved row with a take for the employer.
  */
 export async function saveCompanyProfile(
   db: Db, profile: { employerKey: string; employerName: string; profile: unknown; model: string },
 ): Promise<CompanyProfileRow> {
-  const [saved] = await db.insert(companyProfiles).values(profile).onConflictDoNothing().returning();
+  const [saved] = await db.insert(companyProfiles).values(profile).onConflictDoUpdate({
+    target: companyProfiles.employerKey,
+    set: { employerName: profile.employerName, profile: profile.profile, model: profile.model, generatedAt: sql`now()` },
+    setWhere: sql`${takeType} is distinct from 'object'`,
+  }).returning();
   return saved ?? (await readCompanyProfile(db, profile.employerKey))!;
 }
 

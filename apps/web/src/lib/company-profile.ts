@@ -1,4 +1,4 @@
-import { COMPANY_PROFILE_MODEL, employerKey, type CompanyProfile, type CompanySource } from "@civic-job-board/core/company-profile";
+import { COMPANY_PROFILE_MODEL, employerKey, isEmptyCompanyProfile, type CompanyProfile, type CompanySource } from "@civic-job-board/core/company-profile";
 import { readCompanyProfile, readEmployerJobs, readJob, saveCompanyProfile, type CompanyProfileRow, type Db } from "@civic-job-board/db";
 import { findCompanySources, type FindCompanySources } from "./company-sources";
 import { errorMessage } from "./error-message";
@@ -28,7 +28,7 @@ const defaultDeps = (): CompanyProfileDeps => ({
 const EMPLOYER_JOBS_READ = 5;
 
 /**
- * The company profile for a job's employer: the saved one when there is one (no AI call),
+ * The company profile for a job's employer: the saved one with a take when available (no AI call),
  * otherwise a new one written from the employer's sources and saved for every later open by
  * any job with the same normalized employer name. Failures and source-less employers are
  * not saved, so the next open tries again.
@@ -66,6 +66,8 @@ export async function loadCompanyProfile(
       : `Gemini didn't answer (${answer.error}).`;
     return failed(key, answer.error, message);
   }
+  if (isEmptyCompanyProfile(answer.profile)) return failed(key, "no cited claims", "Gemini's answer had no cited claims.");
+
   // Two opens at once may both generate; the first save wins and both show it.
   return ready(await saveCompanyProfile(db, { employerKey: key, employerName, profile: answer.profile, model: COMPANY_PROFILE_MODEL }));
 }

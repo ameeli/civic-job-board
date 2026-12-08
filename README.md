@@ -430,9 +430,11 @@ each request gets a fresh 300-second limit.
 ## Company tab
 
 The job detail sheet's Company tab shows an AI profile of the job's employer:
-what they do, mission, size and funding, and recent news, followed by its
-sources. Every sentence carries numbered citations linking to its sources; a
-section the sources say nothing about says so instead of guessing.
+what they do, mission, size and funding, and recent news; then "Our take", an
+opinionated box with "Why it could be great" and "Know before you apply"; and
+then its sources. Every sentence, opinions included, carries numbered citations
+linking to its sources. An empty section or take list says "No cited points in
+this summary."
 
 **Sources.** Free, keyless sources only, gathered in
 [`apps/web/src/lib/company-sources.ts`](apps/web/src/lib/company-sources.ts):
@@ -469,10 +471,12 @@ The source step is one function type (`FindCompanySources`), so more sources
 can be added without changing the prompt, cache, or display.
 
 **Writing.** One Gemini request (`gemini-3.1-flash-lite`) gets the numbered
-sources, today's date, and a news cutoff two years back, and answers in a JSON
-schema where each sentence lists the source numbers that state it. The app keeps
-only sentences citing at least one given source, drops unknown numbers, caps each
-section, and renumbers the cited sources in reading order.
+sources, today's date, and a news cutoff two years back, and answers in JSON
+with source numbers for each sentence. Factual sentences cite sources that
+state them. Each "Our take" point cites sources that state the facts behind
+the opinion. The app keeps only sentences citing at least one given source,
+drops unknown numbers, caps each section and take list, and renumbers the cited
+sources in reading order.
 
 **When.** The first open of the Company tab for an employer generates its profile
 (typically a few seconds) under a loading state; the Role tab stays usable. The
@@ -480,19 +484,25 @@ profile is saved in `company_profiles`, keyed by the normalized employer name
 (case, accents, punctuation, `&` versus `and`, a leading "The", and trailing
 legal suffixes such as Inc, LLC, or PBC are ignored), with the model and a
 `generated_at` timestamp. Every later open, from any job with the same key, reads
-it with no AI call. Profiles are never refreshed or expired yet; if two opens
-generate at once, the first save wins. Migration `0006_clear_company_profiles`
-deleted the profiles written before Wikipedia and Wikidata were sources, so each
-employer's next open writes a new one.
+the saved profile with no AI call once it has a take. Profiles with a take have
+no automatic refresh or expiry. Opening the tab with a take-less profile tries
+to regenerate it. If two opens generate at once, the first save with a take
+wins. Migration `0006_clear_company_profiles` deleted the profiles written
+before Wikipedia and Wikidata were sources.
 
-A Gemini failure (an HTTP error such as 429 or 503, a timeout, or an unreadable
-answer), or Wikipedia or Wikidata failing to answer (an HTTP or API error, or a
-timeout), saves nothing and shows the reason with a **Try again** button; it
-logs one `[company-profile] failed` line with the employer key and error, never
-source text or secrets. When neither the listings nor Wikimedia have anything
-citable, the tab says there is no company summary, asks Gemini nothing, and
-saves nothing. With citable sources but no saved profile, a missing
-`GEMINI_API_KEY` also saves nothing and shows an error with **Try again**.
+A Gemini failure (an HTTP error such as 429 or 503, a timeout, an unreadable
+answer, or an answer with no cited claims), or Wikipedia or Wikidata failing to
+answer (an HTTP or API error, or a timeout), shows the reason with a
+**Try again** button. The app logs one `[company-profile] failed` line with the
+employer key and error, excluding source text and secrets. The failed attempt
+writes no profile and leaves any existing row in place. When neither the
+listings nor Wikimedia provide anything citable on a cache miss, the tab shows
+"No company summary" and skips Gemini. This can happen when regenerating a
+take-less profile from a job whose employer spelling has no usable listings or
+Wikimedia match, even if another spelling's listings supported the old summary.
+When citable sources are available and generation is needed, a missing
+`GEMINI_API_KEY` also shows an error with **Try again** and leaves the cache
+untouched.
 A job with no employer shows "No employer listed".
 
 ## Login

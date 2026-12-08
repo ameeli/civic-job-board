@@ -170,7 +170,8 @@ async function isOrganization(claims: Claims): Promise<boolean> {
 
 const USD = "http://www.wikidata.org/entity/Q4917";
 const year = (date: WikidataTime | undefined) =>
-  typeof date?.precision === "number" && date.precision >= 9 ? date.time?.match(/^[+-]?(\d{4})/)?.[1] : undefined;
+  typeof date?.precision === "number" && date.precision >= 9 && typeof date.time === "string"
+    ? date.time.match(/^[+-]?(\d{4})/)?.[1] : undefined;
 const pointInTime = (statement: Statement) => statement.qualifiers?.P585?.[0]?.datavalue?.value;
 
 /** The statement with the latest point in time (undated ones count as oldest). */
@@ -202,7 +203,9 @@ async function wikidataFacts(id: string, { label, claims }: WikidataItem): Promi
   const labelled = await readWikidataEntities([...new Set([...types, ...headquarters])], "labels");
   const labels = (ids: string[]) => ids.map(item => labelOf(labelled[item])).filter((name): name is string => !!name);
   const typeLabels = labels(types);
-  const founded = year(current(claims, "P571")[0]?.mainsnak?.datavalue?.value as WikidataTime | undefined);
+  const founded = current(claims, "P571")
+    .map(statement => year(statement.mainsnak!.datavalue!.value as WikidataTime | undefined))
+    .find(Boolean);
   const employees = quantity(latest(current(claims, "P1128")));
   const revenue = quantity(latest(current(claims, "P2139")));
   const website = current(claims, "P856", value =>

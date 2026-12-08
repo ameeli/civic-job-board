@@ -171,6 +171,28 @@ describe("findWikimediaSources", () => {
     expect(source?.facts).toEqual({ type: "nonprofit organization", employees: 200 });
   });
 
+  it.each(["normal", "preferred"])("uses the first usable founding year at %s rank", async rank => {
+    stubWikimedia({
+      articles: { Nava: { title: "Nava", wikidataId: "Q1" } },
+      entities: {
+        Q1: organizationItem("Nava", {
+          P571: [
+            statement({ time: "+2001-00-00T00:00:00Z", precision: 9 }, { rank: "deprecated" }),
+            ...(rank === "preferred" ? [statement({ time: "+2005-00-00T00:00:00Z", precision: 9 })] : []),
+            statement({ time: "+2010-00-00T00:00:00Z", precision: 8 }, { rank }),
+            statement({ time: "+2013-00-00T00:00:00Z", precision: 9 }, { rank }),
+            statement({ time: "+2014-00-00T00:00:00Z", precision: 9 }, { rank }),
+          ],
+        }),
+        ...classes,
+      },
+    });
+
+    const [, source] = await findWikimediaSources({ name: "Nava", jobs: [] });
+    expect(source?.text).toBe("Name: Nava\nType: nonprofit organization\nFounded: 2013");
+    expect(source?.facts).toEqual({ type: "nonprofit organization", founded: "2013" });
+  });
+
   it("keeps no header facts when the item states none of them", async () => {
     stubWikimedia({
       articles: { Nava: { title: "Nava", wikidataId: "Q1" } },

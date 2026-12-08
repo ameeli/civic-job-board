@@ -471,10 +471,12 @@ The source step is one function type (`FindCompanySources`), so more sources
 can be added without changing the prompt, cache, or display.
 
 **Writing.** One Gemini request (`gemini-3.1-flash-lite`) gets the numbered
-sources, today's date, and a news cutoff two years back, and answers in a JSON
-schema where each sentence lists the source numbers that state it. The app keeps
-only sentences citing at least one given source, drops unknown numbers, caps each
-section and take list, and renumbers the cited sources in reading order.
+sources, today's date, and a news cutoff two years back, and answers in JSON
+with source numbers for each sentence. Factual sentences cite sources that
+state them. Each "Our take" point cites sources that state the facts behind
+the opinion. The app keeps only sentences citing at least one given source,
+drops unknown numbers, caps each section and take list, and renumbers the cited
+sources in reading order.
 
 **When.** The first open of the Company tab for an employer generates its profile
 (typically a few seconds) under a loading state; the Role tab stays usable. The

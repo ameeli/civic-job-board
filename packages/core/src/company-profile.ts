@@ -29,7 +29,10 @@ export interface CompanySource {
   text: string;
 }
 
-/** One sentence of the profile and the sources (1-based, into `CompanyProfile.sources`) that state it. */
+/**
+ * One profile sentence with 1-based citations into `CompanyProfile.sources`.
+ * Each cited source states the factual claim or the facts behind an Our take opinion.
+ */
 export interface CitedClaim {
   text: string;
   sources: number[];

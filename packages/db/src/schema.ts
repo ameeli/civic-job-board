@@ -186,15 +186,14 @@ export const jobListings = pgTable("job_listings", {
 ]);
 
 /**
- * One AI company profile per employer, generated on first view and then read from here
- * with no AI call. `employer_key` is the normalized employer name (see `employerKey` in
- * packages/core/src/company-profile.ts), so name variants of one employer share a row.
+ * Employer name variants share a row through the normalized `employer_key`
+ * (see `employerKey` in packages/core/src/company-profile.ts).
  */
 export const companyProfiles = pgTable("company_profiles", {
   employerKey: text("employer_key").primaryKey(),
   // The employer name as written on the job that generated the profile.
   employerName: text("employer_name").notNull(),
-  // A CompanyProfile from packages/core/src/company-profile.ts.
+  // A CompanyProfile from packages/core/src/company-profile.ts. Legacy rows can lack `take`.
   profile: jsonb("profile").notNull(),
   model: text("model").notNull(),
   generatedAt: timestamp("generated_at", { withTimezone: true }).notNull().defaultNow(),

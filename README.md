@@ -484,22 +484,25 @@ profile is saved in `company_profiles`, keyed by the normalized employer name
 (case, accents, punctuation, `&` versus `and`, a leading "The", and trailing
 legal suffixes such as Inc, LLC, or PBC are ignored), with the model and a
 `generated_at` timestamp. Every later open, from any job with the same key, reads
-the saved profile with no AI call once it has a take. Opening the tab with a
-take-less profile tries to regenerate it. If two opens generate at once,
-the first save with a take wins. Migration `0006_clear_company_profiles`
-deleted the profiles written before Wikipedia and Wikidata were sources.
+the saved profile with no AI call once it has a take. Profiles with a take have
+no automatic refresh or expiry. Opening the tab with a take-less profile tries
+to regenerate it. If two opens generate at once, the first save with a take
+wins. Migration `0006_clear_company_profiles` deleted the profiles written
+before Wikipedia and Wikidata were sources.
 
 A Gemini failure (an HTTP error such as 429 or 503, a timeout, an unreadable
 answer, or an answer with no cited claims), or Wikipedia or Wikidata failing to
-answer (an HTTP or API error, or a timeout), saves nothing and shows the reason
-with a **Try again** button. It
-logs one `[company-profile] failed` line with the employer key and error, never
-source text or secrets. When neither the listings nor Wikimedia have anything
-citable on a cache miss, the tab shows "No company summary" and skips Gemini.
-This also applies when a profile has no take and its only sources are listed
-under another spelling of the employer's name. When citable sources are
-available and generation is needed, a missing `GEMINI_API_KEY` also saves
-nothing and shows an error with **Try again**.
+answer (an HTTP or API error, or a timeout), shows the reason with a
+**Try again** button. The app logs one `[company-profile] failed` line with the
+employer key and error, excluding source text and secrets. The failed attempt
+writes no profile and leaves any existing row in place. When neither the
+listings nor Wikimedia provide anything citable on a cache miss, the tab shows
+"No company summary" and skips Gemini. This can happen when regenerating a
+take-less profile from a job whose employer spelling has no usable listings or
+Wikimedia match, even if another spelling's listings supported the old summary.
+When citable sources are available and generation is needed, a missing
+`GEMINI_API_KEY` also shows an error with **Try again** and leaves the cache
+untouched.
 A job with no employer shows "No employer listed".
 
 ## Login

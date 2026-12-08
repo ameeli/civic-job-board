@@ -93,7 +93,7 @@ function Section({ section, claims, sources }: { section: ProfileSection; claims
 const TAKE_COLORS: Record<TakeList, string> = { great: "text-accent", knowBefore: "text-warn-ink" };
 
 /** The opinionated take: two lists side by side (stacked on phones), each point citing its sources. */
-function OurTake({ take, sources }: { take: NonNullable<CompanyProfile["take"]>; sources: Sources }) {
+function OurTake({ take, sources }: { take: CompanyProfile["take"]; sources: Sources }) {
   return (
     <section className="grid gap-3.5 rounded-[14px] border border-line bg-paper px-5 pt-4.5 pb-5 max-sm:p-4" aria-labelledby="company-take">
       <h4 id="company-take" className="flex items-center gap-2 font-heading text-19 font-semibold">
@@ -184,7 +184,7 @@ export function CompanyProfileView({ employerName, profile, generatedAt }: {
       {(Object.keys(PROFILE_SECTIONS) as ProfileSection[]).map(section => (
         <Section key={section} section={section} claims={profile.sections[section]} sources={profile.sources} />
       ))}
-      {profile.take && <OurTake take={profile.take} sources={profile.sources} />}
+      <OurTake take={profile.take} sources={profile.sources} />
       <SourceList sources={profile.sources} />
       <p className="border-t border-line pt-4 text-13 text-ink-faint">
         Generated <time dateTime={generatedAt}>{formatDate(new Date(generatedAt))}</time> by Gemini

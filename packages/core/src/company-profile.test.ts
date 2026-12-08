@@ -106,7 +106,7 @@ describe("readCompanyProfileAnswer", () => {
     const many = Array.from({ length: 6 }, (_, i) => ({ text: `Point ${i}.`, sources: [1] }));
     const profile = readCompanyProfileAnswer(answer({ recentNews: many, great: many }), sources)!;
     expect(profile.sections.recentNews).toHaveLength(3);
-    expect(profile.take?.great).toHaveLength(3);
+    expect(profile.take.great).toHaveLength(3);
   });
 
   it("reads an answer with nothing cited as an empty profile", () => {

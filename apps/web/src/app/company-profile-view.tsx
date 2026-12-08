@@ -1,5 +1,4 @@
 import {
-  isEmptyCompanyProfile,
   PROFILE_SECTIONS,
   TAKE_LISTS,
   type CitedClaim,
@@ -172,8 +171,6 @@ export function CompanyNoEmployer() {
 export function CompanyProfileView({ employerName, profile, generatedAt }: {
   employerName: string; profile: CompanyProfile; generatedAt: string;
 }) {
-  if (isEmptyCompanyProfile(profile)) return <CompanyNoSummary employerName={employerName} />;
-
   const count = profile.sources.length;
   return (
     <Company employerName={employerName}>

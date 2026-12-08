@@ -28,11 +28,6 @@ const profile: CompanyProfile = {
     { url: "https://dt.example/3", title: "Analyst, job listing", publisher: "Diversify Tech" },
   ],
 };
-const empty: CompanyProfile = {
-  sections: { whatTheyDo: [], mission: [], sizeAndFunding: [], recentNews: [] },
-  take: { great: [], knowBefore: [] },
-  sources: [],
-};
 
 const render = (state: Parameters<typeof CompanyTabContent>[0]["state"], employerName: string | null = "Code for America") =>
   renderToStaticMarkup(<CompanyTabContent employerName={employerName} state={state} onRetry={() => {}} />);
@@ -89,16 +84,15 @@ describe("a ready profile", () => {
 });
 
 it("says plainly that there is no summary when nothing was citable, with no AI summary or sources", () => {
-  for (const html of [render({ status: "no-sources" }), render({ status: "ready", profile: empty, generatedAt })]) {
-    expect(html).toContain("No company summary");
-    // React escapes each apostrophe as &#x27;.
-    expect(html.replaceAll("&#x27;", "'")).toContain(
-      "This employer's job listings don't say anything we can cite, and we couldn't find a Wikipedia article that's clearly about it, so there's no summary.",
-    );
-    expect(html).toContain("Code for America");
-    expect(html).not.toContain("AI company summary");
-    expect(citations(html)).toEqual([]);
-  }
+  const html = render({ status: "no-sources" });
+  expect(html).toContain("No company summary");
+  // React escapes each apostrophe as &#x27;.
+  expect(html.replaceAll("&#x27;", "'")).toContain(
+    "This employer's job listings don't say anything we can cite, and we couldn't find a Wikipedia article that's clearly about it, so there's no summary.",
+  );
+  expect(html).toContain("Code for America");
+  expect(html).not.toContain("AI company summary");
+  expect(citations(html)).toEqual([]);
 });
 
 it("shows the loading state while the profile is generated", () => {

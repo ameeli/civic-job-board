@@ -61,6 +61,17 @@ it("writes a profile from the employer's listings on first open, then reads it f
   expect(hit.requestProfile).not.toHaveBeenCalled();
 });
 
+it("keeps the Wikidata facts as they are in the saved profile, apart from what the model wrote", async () => {
+  const id = await saveJob("1", "Nava PBC");
+  const facts = { type: "public benefit corporation", employees: 420, founded: "2015", website: "https://navapbc.com/" };
+  const withFacts = deps({
+    findSources: vi.fn(async () => [{ url: "https://www.wikidata.org/wiki/Q1", title: "Nava facts", publisher: "Wikidata", text: "Name: Nava", facts }]),
+  });
+
+  expect(await loadCompanyProfile(db, id, withFacts)).toEqual({ status: "ready", profile: { ...profile, facts }, generatedAt: expect.any(String) });
+  expect(await db.select().from(companyProfiles)).toMatchObject([{ profile: { ...profile, facts } }]);
+});
+
 it("shows the no-employer state without generating for a job with no employer", async () => {
   const none = deps();
   expect(await loadCompanyProfile(db, await saveJob("1", null), none)).toEqual({ status: "no-employer" });

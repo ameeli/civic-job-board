@@ -70,6 +70,32 @@ describe("a ready profile", () => {
   });
 });
 
+describe("the company header", () => {
+  const facts = { type: "nonprofit organization", employees: 1210, founded: "2009", website: "https://www.codeforamerica.org/" };
+  /** The text of each line under the employer's name. */
+  const factLines = (html: string) =>
+    html.match(/<\/h3>(.*?)<\/div>/)![1]!.split("</p>").filter(Boolean).map(line => line.replace(/<[^>]+>/g, ""));
+
+  it("shows the employer's type, size, founding year, and website under its name", () => {
+    const html = render({ status: "ready", profile: { ...profile, facts }, generatedAt });
+    expect(factLines(html)).toEqual(["nonprofit organization · ~1,210 people · founded 2009", "codeforamerica.org"]);
+    expect(html).toMatch(/<a href="https:\/\/www.codeforamerica.org\/"[^>]*target="_blank"/);
+  });
+
+  it("shows only the facts that are known", () => {
+    expect(factLines(render({ status: "ready", profile: { ...profile, facts: { founded: "2009" } }, generatedAt }))).toEqual(["founded 2009"]);
+    expect(factLines(render({ status: "ready", profile: { ...profile, facts: { website: "https://nava.example/" } }, generatedAt })))
+      .toEqual(["nava.example"]);
+    expect(factLines(render({ status: "ready", profile: { ...empty, facts }, generatedAt }))).toHaveLength(2);
+  });
+
+  it("shows the name alone without facts", () => {
+    for (const html of [render({ status: "ready", profile, generatedAt }), render({ status: "loading" })]) {
+      expect(factLines(html)).toEqual([]);
+    }
+  });
+});
+
 it("says plainly that there is no summary when nothing was citable, with no AI summary or sources", () => {
   for (const html of [render({ status: "no-sources" }), render({ status: "ready", profile: empty, generatedAt })]) {
     expect(html).toContain("No company summary");

@@ -95,6 +95,7 @@ describe("findWikimediaSources", () => {
           "Name: Code for America", "Type: nonprofit organization", "Founded: 2009", "Headquarters: San Francisco",
           "Employees: 210 (2024)", "Total revenue: US$37,925,846", "Official website: https://codeforamerica.org/",
         ].join("\n"),
+        facts: { type: "nonprofit organization", employees: 210, founded: "2009", website: "https://codeforamerica.org/" },
       },
     ]);
     const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
@@ -121,7 +122,23 @@ describe("findWikimediaSources", () => {
 
       const [, facts] = await findWikimediaSources({ name: "Nava", jobs: [] });
       expect(facts!.text).toBe("Name: Nava\nType: nonprofit organization\nEmployees: 200 (2026)\nTotal revenue: US$2,000 (2026)");
+      expect(facts!.facts).toEqual({ type: "nonprofit organization", employees: 200 });
     }
+  });
+
+  it("keeps no header facts when the item states none of them", async () => {
+    stubWikimedia({
+      articles: { Nava: { title: "Nava", wikidataId: "Q1" } },
+      entities: {
+        Q1: { labels: label("Nava"), claims: { P31: [item("Q2")], P159: [item("Q62")] } },
+        Q2: { claims: { P279: [item(ORGANIZATION)] } },
+        Q62: { labels: label("Washington, D.C.") },
+      },
+    });
+
+    const [, facts] = await findWikimediaSources({ name: "Nava", jobs: [] });
+    expect(facts).toEqual(expect.objectContaining({ text: "Name: Nava\nHeadquarters: Washington, D.C." }));
+    expect(facts).not.toHaveProperty("facts");
   });
 
   it("follows a redirect only when the Wikidata item also goes by the employer's name", async () => {
@@ -190,6 +207,7 @@ describe("findWikimediaSources", () => {
     });
 
     const [, facts] = await findWikimediaSources({ name: "Wikimedia Foundation", jobs: [] });
+    expect(facts!.facts).toEqual({ type: "nonprofit organization" });
     expect(facts).toMatchObject({ title: "Wikimedia Foundation facts", text: "Name: Wikimedia Foundation\nType: nonprofit organization" });
   });
 

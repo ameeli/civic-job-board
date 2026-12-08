@@ -66,8 +66,11 @@ export async function loadCompanyProfile(
       : `Gemini didn't answer (${answer.error}).`;
     return failed(key, answer.error, message);
   }
+  // The facts come from the sources' data as they are, never through the model.
+  const facts = sources.find(source => source.facts)?.facts;
+  const profile: CompanyProfile = facts ? { ...answer.profile, facts } : answer.profile;
   // Two opens at once may both generate; the first save wins and both show it.
-  return ready(await saveCompanyProfile(db, { employerKey: key, employerName, profile: answer.profile, model: COMPANY_PROFILE_MODEL }));
+  return ready(await saveCompanyProfile(db, { employerKey: key, employerName, profile, model: COMPANY_PROFILE_MODEL }));
 }
 
 function ready(row: CompanyProfileRow): CompanyProfileResult {

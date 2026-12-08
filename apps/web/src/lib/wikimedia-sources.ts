@@ -176,41 +176,54 @@ function latest(statements: Statement[]): Statement | undefined {
   return statements.toSorted((a, b) => order(b) - order(a))[0];
 }
 
-/** A quantity statement as text with its year, or null when it has no amount or `format` declines it. */
-function quantity(statement: Statement | undefined, format: (amount: number, unit: string) => string | null) {
+/** A quantity statement's amount and year, or null when it has no amount. */
+function quantity(statement: Statement | undefined) {
   const value = statement?.mainsnak?.datavalue?.value as { amount?: string; unit?: string } | undefined;
   const amount = Number(value?.amount);
-  if (!Number.isFinite(amount)) return null;
-  const text = format(amount, value?.unit ?? "");
-  const when = year(pointInTime(statement!));
-  return text && (when ? `${text} (${when})` : text);
+  return Number.isFinite(amount) ? { amount, unit: value?.unit ?? "", year: year(pointInTime(statement!)) } : null;
 }
 
-/** A source listing the item's facts (type, founding, headquarters, size, revenue, website), or null when it states none. */
+const withYear = (text: string, when: string | undefined) => when ? `${text} (${when})` : text;
+
+/**
+ * A source listing the item's facts (type, founding, headquarters, size, revenue, website), or null when it
+ * states none. The ones the Company tab's header shows are also kept as data: the first type, the latest
+ * employee count, the founding year, and the website.
+ */
 async function wikidataFacts(id: string, { label, claims }: WikidataItem): Promise<CompanySource | null> {
   const types = itemIds(current(claims, "P31"));
   const headquarters = itemIds(current(claims, "P159"));
   const labelled = await readWikidataEntities([...new Set([...types, ...headquarters])], "labels");
-  const labels = (ids: string[]) => ids.map(item => labelOf(labelled[item])).filter(Boolean).join(", ");
+  const labels = (ids: string[]) => ids.map(item => labelOf(labelled[item])).filter((name): name is string => !!name);
+  const typeLabels = labels(types);
+  const founded = year((current(claims, "P571")[0]?.mainsnak?.datavalue?.value as { time?: string } | undefined)?.time);
+  const employees = quantity(latest(current(claims, "P1128")));
+  const revenue = quantity(latest(current(claims, "P2139")));
   const website = current(claims, "P856").map(statement => statement.mainsnak!.datavalue!.value)
     .find((value): value is string => typeof value === "string" && /^https?:\/\//.test(value));
 
-  const facts = [
-    ["Type", labels(types)],
-    ["Founded", year((current(claims, "P571")[0]?.mainsnak?.datavalue?.value as { time?: string } | undefined)?.time)],
-    ["Headquarters", labels(headquarters)],
-    ["Employees", quantity(latest(current(claims, "P1128")), amount => amount.toLocaleString("en-US"))],
-    ["Total revenue", quantity(latest(current(claims, "P2139")),
-      (amount, unit) => unit === USD ? `US$${amount.toLocaleString("en-US")}` : null)],
+  const lines = [
+    ["Type", typeLabels.join(", ")],
+    ["Founded", founded],
+    ["Headquarters", labels(headquarters).join(", ")],
+    ["Employees", employees && withYear(employees.amount.toLocaleString("en-US"), employees.year)],
+    ["Total revenue", revenue?.unit === USD && withYear(`US$${revenue.amount.toLocaleString("en-US")}`, revenue.year)],
     ["Official website", website],
   ].filter(([, value]) => value).map(([name, value]) => `${name}: ${value}`);
-  if (facts.length === 0) return null;
+  if (lines.length === 0) return null;
 
   const name = label ?? id;
+  const facts = {
+    ...(typeLabels[0] && { type: typeLabels[0] }),
+    ...(employees && { employees: employees.amount }),
+    ...(founded && { founded }),
+    ...(website && { website }),
+  };
   return {
     url: `https://www.wikidata.org/wiki/${id}`,
     title: `${name} facts`,
     publisher: "Wikidata",
-    text: [`Name: ${name}`, ...facts].join("\n"),
+    text: [`Name: ${name}`, ...lines].join("\n"),
+    ...(Object.keys(facts).length > 0 && { facts }),
   };
 }

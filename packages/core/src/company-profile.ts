@@ -20,6 +20,16 @@ export function employerKey(employerName: string): string {
   return words.join(" ");
 }
 
+/** Facts about the employer from a source's structured data, shown under its name; each only when stated. */
+export interface CompanyFacts {
+  /** What kind of organization it is, such as "nonprofit organization". */
+  type?: string;
+  employees?: number;
+  /** The founding year. */
+  founded?: string;
+  website?: string;
+}
+
 /** One web page the profile may cite, with the text the model reads from it. */
 export interface CompanySource {
   url: string;
@@ -27,6 +37,8 @@ export interface CompanySource {
   /** Who published it, such as a job board's name. */
   publisher: string;
   text: string;
+  /** Facts the page states as data, which the profile keeps as they are rather than through the model. */
+  facts?: CompanyFacts;
 }
 
 /** One sentence of the profile and the sources (1-based, into `CompanyProfile.sources`) that state it. */
@@ -48,7 +60,9 @@ export type ProfileSection = keyof typeof PROFILE_SECTIONS;
 export interface CompanyProfile {
   sections: Record<ProfileSection, CitedClaim[]>;
   /** Only the sources some claim cites, numbered by first citation. */
-  sources: Omit<CompanySource, "text">[];
+  sources: Omit<CompanySource, "text" | "facts">[];
+  /** The employer's facts from its sources' data, when any source states some. */
+  facts?: CompanyFacts;
 }
 
 const MAX_CLAIMS: Record<ProfileSection, number> = { whatTheyDo: 3, mission: 2, sizeAndFunding: 3, recentNews: 3 };

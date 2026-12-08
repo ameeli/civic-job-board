@@ -15,3 +15,8 @@ export function employerInitials(employerName: string): string {
 export function formatDate(date: Date, { year = true, timeZone }: { year?: boolean; timeZone?: "UTC" } = {}): string {
   return date.toLocaleDateString("en-US", { month: "short", day: "numeric", ...(year && { year: "numeric" }), timeZone });
 }
+
+/** A website's address as people say it: its host name without "www.", such as "codeforamerica.org". */
+export function websiteHost(url: string): string {
+  return new URL(url).hostname.replace(/^www\./, "");
+}

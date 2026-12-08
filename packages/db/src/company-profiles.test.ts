@@ -6,6 +6,7 @@ import { jobListings, jobs } from "./schema";
 import { createTestDb } from "./testing";
 
 let db: Db;
+const take = { great: [], knowBefore: [] };
 
 // Keep cold Postgres startup and migrations outside the behavior test timeout.
 beforeEach(async () => {
@@ -16,7 +17,7 @@ it("reads nothing before a profile is saved, then the saved profile", async () =
   expect(await readCompanyProfile(db, "nava")).toBeNull();
 
   const saved = await saveCompanyProfile(db, {
-    employerKey: "nava", employerName: "Nava PBC", profile: { sections: { whatTheyDo: [] } }, model: "gemini-test",
+    employerKey: "nava", employerName: "Nava PBC", profile: { sections: { whatTheyDo: [] }, take }, model: "gemini-test",
   });
   expect(saved).toMatchObject({ employerKey: "nava", employerName: "Nava PBC", model: "gemini-test" });
   expect(saved.generatedAt).toBeInstanceOf(Date);
@@ -24,10 +25,10 @@ it("reads nothing before a profile is saved, then the saved profile", async () =
 });
 
 it("keeps the first saved profile when another save for the same employer races it", async () => {
-  const first = await saveCompanyProfile(db, { employerKey: "nava", employerName: "Nava PBC", profile: { n: 1 }, model: "m" });
-  const second = await saveCompanyProfile(db, { employerKey: "nava", employerName: "Nava, Inc.", profile: { n: 2 }, model: "m" });
+  const first = await saveCompanyProfile(db, { employerKey: "nava", employerName: "Nava PBC", profile: { n: 1, take }, model: "m" });
+  const second = await saveCompanyProfile(db, { employerKey: "nava", employerName: "Nava, Inc.", profile: { n: 2, take }, model: "m" });
   expect(second).toEqual(first);
-  expect((await readCompanyProfile(db, "nava"))!.profile).toEqual({ n: 1 });
+  expect(await readCompanyProfile(db, "nava")).toEqual(first);
 });
 
 const listing = (sourceJobId: string, overrides: Partial<JobListing> = {}): JobListing => ({

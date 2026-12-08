@@ -79,7 +79,7 @@ Leave a list empty when the sources say nothing for it; an empty list is better 
 - recentNews (0-${MAX_CLAIMS.recentNews}): events dated on or after the news cutoff date, with the date in the sentence. Anything older is not news: leave it out.
 - great (1-${MAX_CLAIMS.great}): your opinion of why it could be a great place to work, such as its mission, the people it serves, pay, benefits, or flexibility. Give at least one whenever the sources describe its work or mission.
 - knowBefore (0-${MAX_CLAIMS.knowBefore}): your opinion of what a candidate should know before applying, such as the hiring process, location or residency rules, temporary or contract roles, or recent changes.
-Each great and knowBefore point is an opinion that must rest on facts the sources it cites state.`;
+Each great and knowBefore point is an opinion that must rest on facts the sources it cites state. Name the role when a point rests on one listing's terms. Use employer-wide wording only for facts a cited source states apply across the employer.`;
 
 const claimListSchema = {
   type: "array",

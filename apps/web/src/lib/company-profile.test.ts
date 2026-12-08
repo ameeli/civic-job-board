@@ -62,6 +62,29 @@ it("writes a profile from the employer's listings on first open, then reads it f
   expect(hit.requestProfile).not.toHaveBeenCalled();
 });
 
+it("regenerates a take-less profile left by an old deployment and then reuses the replacement", async () => {
+  const id = await saveJob("1", "Nava PBC");
+  await db.insert(companyProfiles).values({
+    employerKey: "nava", employerName: "Nava, Inc.",
+    profile: { sections: profile.sections, sources: profile.sources }, model: "legacy-model",
+    generatedAt: new Date("2026-01-01T00:00:00Z"),
+  });
+
+  const miss = deps();
+  const regenerated = await loadCompanyProfile(db, id, miss);
+  expect(regenerated).toMatchObject({ status: "ready", profile });
+  expect(miss.requestProfile).toHaveBeenCalledTimes(1);
+  expect(await db.select().from(companyProfiles)).toMatchObject([
+    { employerKey: "nava", employerName: "Nava PBC", profile, model: "gemini-3.1-flash-lite" },
+  ]);
+  expect(regenerated).not.toMatchObject({ generatedAt: "2026-01-01T00:00:00.000Z" });
+
+  const hit = deps();
+  expect(await loadCompanyProfile(db, id, hit)).toEqual(regenerated);
+  expect(hit.findSources).not.toHaveBeenCalled();
+  expect(hit.requestProfile).not.toHaveBeenCalled();
+});
+
 it("shows the no-employer state without generating for a job with no employer", async () => {
   const none = deps();
   expect(await loadCompanyProfile(db, await saveJob("1", null), none)).toEqual({ status: "no-employer" });

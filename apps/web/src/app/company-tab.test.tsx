@@ -75,7 +75,7 @@ describe("a ready profile", () => {
     expect(take).toMatch(/Know before you apply<\/h5><p[^>]*>Nothing about this in the sources\.<\/p>/);
   });
 
-  it("omits our take for a profile saved before profiles had one", () => {
+  it("still renders the summary and sources if the view receives a profile without a take", () => {
     const html = render({ status: "ready", profile: { sections: profile.sections, sources: profile.sources }, generatedAt });
     expect(html).not.toContain("Our take");
     expect(html).toContain("What they do");

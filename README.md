@@ -482,12 +482,12 @@ profile is saved in `company_profiles`, keyed by the normalized employer name
 (case, accents, punctuation, `&` versus `and`, a leading "The", and trailing
 legal suffixes such as Inc, LLC, or PBC are ignored), with the model and a
 `generated_at` timestamp. Every later open, from any job with the same key, reads
-it with no AI call. Profiles are never refreshed or expired yet; if two opens
-generate at once, the first save wins. Migration `0006_clear_company_profiles`
+the saved profile with no AI call once it has a take. Opening the tab with a
+take-less profile regenerates and replaces it. If two opens generate at once,
+the first save with a take wins. Migration `0006_clear_company_profiles`
 deleted the profiles written before Wikipedia and Wikidata were sources, and
 `0007_clear_company_profiles_without_take` deleted those written before profiles
-had an Our take, so each employer's next open writes a new one. A profile saved
-without a take still shows, just without the Our take box.
+had an Our take, so each employer's next open writes a new one.
 
 A Gemini failure (an HTTP error such as 429 or 503, a timeout, or an unreadable
 answer), or Wikipedia or Wikidata failing to answer (an HTTP or API error, or a

@@ -72,6 +72,20 @@ it("keeps the Wikidata facts as they are in the saved profile, apart from what t
   expect(await db.select().from(companyProfiles)).toMatchObject([{ profile: { ...profile, facts } }]);
 });
 
+it("returns Wikidata facts with a summary error and leaves the cache empty for retry", async () => {
+  const id = await saveJob("1", "Nava PBC");
+  const facts = { type: "public benefit corporation", employees: 420, founded: "2015", website: "https://navapbc.com/" };
+  const withFacts = deps({
+    findSources: vi.fn(async () => [{ url: "https://www.wikidata.org/wiki/Q1", title: "Nava facts", publisher: "Wikidata", text: "Name: Nava", facts }]),
+    requestProfile: vi.fn(async () => ({ outcome: "failed" as const, error: "Gemini: HTTP 429", status: 429 })),
+  });
+
+  expect(await loadCompanyProfile(db, id, withFacts)).toEqual({
+    status: "error", message: "Gemini's free-tier limit is used up for now. Try again in a minute.", facts,
+  });
+  expect(await db.select().from(companyProfiles)).toEqual([]);
+});
+
 it("shows the no-employer state without generating for a job with no employer", async () => {
   const none = deps();
   expect(await loadCompanyProfile(db, await saveJob("1", null), none)).toEqual({ status: "no-employer" });

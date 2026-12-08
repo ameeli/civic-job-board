@@ -103,11 +103,21 @@ It ends with `migrations applied successfully!`. In the Neon Console, open
 **Tables** and compare them with the table definitions in
 [`packages/db/src/schema.ts`](../packages/db/src/schema.ts).
 
-Running it again is safe: migrations that already ran are skipped. Run it again
-whenever a future change adds a migration, before that change is deployed. The
+Running it again is safe: migrations that already ran are skipped. Apply new
+schema migrations before deploying code that needs them. The
 direct connection is used here because Neon's pooled connections are meant for
 the app's many short queries, not for schema changes
 ([Neon: Connection pooling](https://neon.com/docs/connect/connection-pooling)).
+
+### Company profile cache cutover
+
+For an existing installation, `0007_clear_company_profiles_for_facts` uses the
+existing schema and clears the Company profile cache once. Pause incoming app
+traffic to deployments that share the database, including older deployment URLs,
+and let in-flight Company tab requests finish. Then run the migration command
+above and resume traffic on the build that saves Wikidata header facts. Keep
+older builds off that database so they cannot refill the cache with profiles
+that lack header facts.
 
 ## Step 3: Create the Vercel project
 

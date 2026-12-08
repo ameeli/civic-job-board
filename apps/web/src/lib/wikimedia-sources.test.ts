@@ -77,7 +77,11 @@ describe("findWikimediaSources", () => {
           P159: [item("Q62")],
           P1128: [dated({ amount: "+210" }, "+2024-00-00T00:00:00Z"), dated({ amount: "+150" }, "+2020-00-00T00:00:00Z")],
           P2139: [statement({ amount: "+37925846", unit: USD })],
-          P856: [{ ...statement("http://old.example/"), rank: "deprecated" }, statement("https://codeforamerica.org/")],
+          P856: [
+            { ...statement("http://old.example/"), rank: "deprecated" },
+            statement("https://example.org:65536/"),
+            statement("https://codeforamerica.org/"),
+          ],
         }),
         Q62: { labels: label("San Francisco") },
         ...classes,
@@ -130,7 +134,10 @@ describe("findWikimediaSources", () => {
     stubWikimedia({
       articles: { Nava: { title: "Nava", wikidataId: "Q1" } },
       entities: {
-        Q1: { labels: label("Nava"), claims: { P31: [item("Q2")], P159: [item("Q62")] } },
+        Q1: {
+          labels: label("Nava"),
+          claims: { P31: [item("Q2")], P159: [item("Q62")], P856: [statement("https://example.org:65536/")] },
+        },
         Q2: { claims: { P279: [item(ORGANIZATION)] } },
         Q62: { labels: label("Washington, D.C.") },
       },

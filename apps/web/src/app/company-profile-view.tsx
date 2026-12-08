@@ -100,7 +100,8 @@ function SourceList({ sources }: { sources: Sources }) {
 
 /** The employer's type, size, and founding year on one line, then its website, from whichever facts are known. */
 function FactLines({ facts: { type, employees, founded, website } }: { facts: CompanyFacts }) {
-  const line = [type, employees && `~${employees.toLocaleString("en-US")} people`, founded && `founded ${founded}`]
+  const size = employees === undefined ? undefined : `~${employees.toLocaleString("en-US")} people`;
+  const line = [type, size, founded && `founded ${founded}`]
     .filter(Boolean).join(" · ");
   return (
     <>
@@ -134,8 +135,7 @@ export function CompanyNoSummary({ employerName, facts }: { employerName: string
     <Company employerName={employerName} facts={facts}>
       <Notice tone="empty" title="No company summary">
         <p className="text-ink-muted">
-          This employer&apos;s job listings don&apos;t say anything we can cite, and we couldn&apos;t find a Wikipedia
-          article that&apos;s clearly about it, so there&apos;s no summary.
+          There&apos;s no cited summary available for this employer.
         </p>
       </Notice>
     </Company>
@@ -192,9 +192,11 @@ export function CompanyLoading({ employerName }: { employerName: string }) {
 }
 
 /** Shown when the profile could not be made; nothing was saved, so trying again starts over. */
-export function CompanyError({ employerName, message, onRetry }: { employerName: string; message: string; onRetry: () => void }) {
+export function CompanyError({ employerName, message, facts, onRetry }: {
+  employerName: string; message: string; facts?: CompanyFacts; onRetry: () => void;
+}) {
   return (
-    <Company employerName={employerName}>
+    <Company employerName={employerName} facts={facts}>
       <Notice tone="danger" role="alert" title="Couldn't build the company profile">
         <p>{message}</p>
       </Notice>

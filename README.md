@@ -162,7 +162,8 @@ client, environment variables, and checks). In short:
 - Pushes to `main` create production deployments; pull requests get preview
   deployments.
 - Run `pnpm db:migrate` against the Neon database before deploying code that
-  needs a new migration.
+  needs a schema change. For `0007_clear_company_profiles_for_facts`, follow
+  the [Company profile cache cutover](docs/deploy.md#company-profile-cache-cutover).
 
 GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs
 lint, typecheck, tests, and a build on every pull request and push to `main`.
@@ -485,9 +486,11 @@ legal suffixes such as Inc, LLC, or PBC are ignored), with the model and a
 `generated_at` timestamp. Every later open, from any job with the same key, reads
 it with no AI call. Profiles are never refreshed or expired yet; if two opens
 generate at once, the first save wins. Migration `0006_clear_company_profiles`
-deleted the profiles written before Wikipedia and Wikidata were sources, and
-`0007_clear_company_profiles_for_facts` the ones saved before the header's
-Wikidata facts were kept, so each employer's next open writes a new one.
+deleted the profiles written before Wikipedia and Wikidata were sources.
+Migration `0007_clear_company_profiles_for_facts` clears profiles saved before
+the header facts were kept. After the
+[cache cutover](docs/deploy.md#company-profile-cache-cutover), the next open for
+each employer tries to generate a new profile.
 
 A Gemini failure (an HTTP error such as 429 or 503, a timeout, or an unreadable
 answer), or Wikipedia or Wikidata failing to answer (an HTTP or API error, or a
@@ -497,6 +500,8 @@ source text or secrets. When neither the listings nor Wikimedia have anything
 citable, the tab says there is no company summary, asks Gemini nothing, and
 saves nothing. With citable sources but no saved profile, a missing
 `GEMINI_API_KEY` also saves nothing and shows an error with **Try again**.
+Any Wikidata facts already fetched still appear in the header on a summary
+error.
 A job with no employer shows "No employer listed".
 
 ## Login

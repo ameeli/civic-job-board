@@ -200,7 +200,7 @@ async function wikidataFacts(id: string, { label, claims }: WikidataItem): Promi
   const employees = quantity(latest(current(claims, "P1128")));
   const revenue = quantity(latest(current(claims, "P2139")));
   const website = current(claims, "P856").map(statement => statement.mainsnak!.datavalue!.value)
-    .find((value): value is string => typeof value === "string" && /^https?:\/\//.test(value));
+    .find((value): value is string => typeof value === "string" && /^https?:\/\//i.test(value) && URL.canParse(value));
 
   const lines = [
     ["Type", typeLabels.join(", ")],

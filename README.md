@@ -432,7 +432,10 @@ each request gets a fresh 300-second limit.
 The job detail sheet's Company tab shows an AI profile of the job's employer:
 what they do, mission, size and funding, and recent news, followed by its
 sources. Every sentence carries numbered citations linking to its sources; a
-section the sources say nothing about says so instead of guessing.
+section the sources say nothing about says so instead of guessing. Under the
+employer's name, a header line shows its type, latest employee count, and
+founding year, and a link to its website, each when its Wikidata item states
+it; these come straight from Wikidata, not through the AI.
 
 **Sources.** Free, keyless sources only, gathered in
 [`apps/web/src/lib/company-sources.ts`](apps/web/src/lib/company-sources.ts):
@@ -482,8 +485,9 @@ legal suffixes such as Inc, LLC, or PBC are ignored), with the model and a
 `generated_at` timestamp. Every later open, from any job with the same key, reads
 it with no AI call. Profiles are never refreshed or expired yet; if two opens
 generate at once, the first save wins. Migration `0006_clear_company_profiles`
-deleted the profiles written before Wikipedia and Wikidata were sources, so each
-employer's next open writes a new one.
+deleted the profiles written before Wikipedia and Wikidata were sources, and
+`0007_clear_company_profiles_for_facts` the ones saved before the header's
+Wikidata facts were kept, so each employer's next open writes a new one.
 
 A Gemini failure (an HTTP error such as 429 or 503, a timeout, or an unreadable
 answer), or Wikipedia or Wikidata failing to answer (an HTTP or API error, or a

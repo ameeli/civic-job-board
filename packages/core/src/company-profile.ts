@@ -71,7 +71,8 @@ const day = (date: Date) => date.toISOString().slice(0, 10);
 // Each source reaches the model numbered [1], [2], ...; a claim cites sources by those numbers.
 const INSTRUCTIONS = `You write short company profiles for someone deciding whether to apply to a job there.
 Use ONLY the numbered sources you are given; never add outside knowledge.
-Every claim is one plain English sentence of 35 words or fewer. List only the source numbers ([1], [2], ...) that state that claim itself; never cite a source just because it is about the employer. Do not put source numbers in the sentence.
+Every claim is one plain English sentence of 35 words or fewer. List citations by source number ([1], [2], ...). Do not put source numbers in the sentence.
+In the factual sections, cite only sources that state the claim itself. Never cite a source just because it is about the employer.
 Leave a list empty when the sources say nothing for it; an empty list is better than a guess.
 - whatTheyDo (1-${MAX_CLAIMS.whatTheyDo}): what the organization does and for whom.
 - mission (0-${MAX_CLAIMS.mission}): its stated mission or purpose.
@@ -79,7 +80,7 @@ Leave a list empty when the sources say nothing for it; an empty list is better 
 - recentNews (0-${MAX_CLAIMS.recentNews}): events dated on or after the news cutoff date, with the date in the sentence. Anything older is not news: leave it out.
 - great (0-${MAX_CLAIMS.great}): your opinion of why it could be a great place to work, such as its mission, the people it serves, pay, benefits, or flexibility.
 - knowBefore (0-${MAX_CLAIMS.knowBefore}): your opinion of what a candidate should know before applying, such as the hiring process, location or residency rules, temporary or contract roles, or recent changes.
-Each great and knowBefore point is an opinion that must rest on facts the sources it cites state. When a point rests on one listing's terms, identify the cited posting by role title and add a detail such as location if the title is ambiguous. Use employer-wide wording only for facts a cited source states apply across the employer.`;
+For each great and knowBefore opinion, cite only sources that state the factual premise the opinion rests on. When a point rests on one listing's terms, identify the cited posting by role title and add a detail such as location if the title is ambiguous. Use employer-wide wording only for facts a cited source states apply across the employer.`;
 
 const claimListSchema = {
   type: "array",

@@ -95,10 +95,15 @@ async function searchWikipedia(employerName: string): Promise<WikipediaArticle |
   return null;
 }
 
+interface WikidataTime {
+  time?: string;
+  precision?: number;
+}
+
 interface Statement {
   rank?: string;
   mainsnak?: { datavalue?: { value?: unknown } };
-  qualifiers?: { P585?: { datavalue?: { value?: { time?: string } } }[] };
+  qualifiers?: { P585?: { datavalue?: { value?: WikidataTime } }[] };
 }
 type Claims = Record<string, Statement[] | undefined>;
 // Names in English, and in "mul", the code Wikidata uses for a name shared by many languages.
@@ -140,8 +145,8 @@ const valid = (claims: Claims, property: string) =>
   (claims[property] ?? []).filter(statement => statement.rank !== "deprecated" && statement.mainsnak?.datavalue);
 
 /** Current statements of a property: the preferred ones when any exist, otherwise every valid one. */
-function current(claims: Claims, property: string): Statement[] {
-  const statements = valid(claims, property);
+function current(claims: Claims, property: string, isUsable?: (value: unknown) => boolean): Statement[] {
+  const statements = valid(claims, property).filter(statement => !isUsable || isUsable(statement.mainsnak!.datavalue!.value));
   const preferred = statements.filter(statement => statement.rank === "preferred");
   return preferred.length ? preferred : statements;
 }
@@ -164,13 +169,14 @@ async function isOrganization(claims: Claims): Promise<boolean> {
 }
 
 const USD = "http://www.wikidata.org/entity/Q4917";
-const year = (time: string | undefined) => time?.match(/^[+-]?(\d{4})/)?.[1];
-const pointInTime = (statement: Statement) => statement.qualifiers?.P585?.[0]?.datavalue?.value?.time;
+const year = (date: WikidataTime | undefined) =>
+  typeof date?.precision === "number" && date.precision >= 9 ? date.time?.match(/^[+-]?(\d{4})/)?.[1] : undefined;
+const pointInTime = (statement: Statement) => statement.qualifiers?.P585?.[0]?.datavalue?.value;
 
 /** The statement with the latest point in time (undated ones count as oldest). */
 function latest(statements: Statement[]): Statement | undefined {
   const order = (statement: Statement) => {
-    const date = pointInTime(statement)?.match(/^([+-]?\d+)-(\d{2})-(\d{2})/);
+    const date = pointInTime(statement)?.time?.match(/^([+-]?\d+)-(\d{2})-(\d{2})/);
     return Number(date?.[1] ?? 0) * 10_000 + Number(date?.[2] ?? 0) * 100 + Number(date?.[3] ?? 0);
   };
   return statements.toSorted((a, b) => order(b) - order(a))[0];
@@ -196,11 +202,12 @@ async function wikidataFacts(id: string, { label, claims }: WikidataItem): Promi
   const labelled = await readWikidataEntities([...new Set([...types, ...headquarters])], "labels");
   const labels = (ids: string[]) => ids.map(item => labelOf(labelled[item])).filter((name): name is string => !!name);
   const typeLabels = labels(types);
-  const founded = year((current(claims, "P571")[0]?.mainsnak?.datavalue?.value as { time?: string } | undefined)?.time);
+  const founded = year(current(claims, "P571")[0]?.mainsnak?.datavalue?.value as WikidataTime | undefined);
   const employees = quantity(latest(current(claims, "P1128")));
   const revenue = quantity(latest(current(claims, "P2139")));
-  const website = current(claims, "P856").map(statement => statement.mainsnak!.datavalue!.value)
-    .find((value): value is string => typeof value === "string" && /^https?:\/\//i.test(value) && URL.canParse(value));
+  const website = current(claims, "P856", value =>
+    typeof value === "string" && /^https?:\/\//i.test(value) && URL.canParse(value),
+  )[0]?.mainsnak?.datavalue?.value as string | undefined;
 
   const lines = [
     ["Type", typeLabels.join(", ")],
